@@ -293,6 +293,8 @@ export class HairdressersNavigationNewComponent implements OnInit {
   showReportSettings: boolean = false;
   showColorSettings: boolean = false;
 
+  todayAppointments: any[] = [];
+
   reportSettings = {
     showCharts: true,
     showTables: true,
@@ -328,6 +330,9 @@ export class HairdressersNavigationNewComponent implements OnInit {
 
     // Carregar tema salvo na inicialização
     this.dataService.loadSavedTheme();
+
+    // Carregar agendamentos de hoje
+    this.loadTodayAppointments();
   }
 
   @HostListener('document:click', ['$event'])
@@ -434,5 +439,35 @@ export class HairdressersNavigationNewComponent implements OnInit {
     this.showSettingsModal = true;
     this.showReportSettings = false;
     this.showColorSettings = false;
+  }
+
+  // Método para carregar agendamentos de hoje
+  loadTodayAppointments(): void {
+    const today = new Date().toISOString().split('T')[0]; // Formato YYYY-MM-DD
+    const allAppointments = this.dataService.getAppointments();
+
+    this.todayAppointments = allAppointments.filter(appointment =>
+      appointment.date === today
+    ).sort((a, b) => a.time.localeCompare(b.time)); // Ordenar por horário
+  }
+
+  // Método para obter texto do status
+  getStatusText(status: string): string {
+    const statusMap: { [key: string]: string } = {
+      'pending': 'Pendente',
+      'confirmed': 'Confirmado',
+      'completed': 'Concluído',
+      'cancelled': 'Cancelado',
+      'no-show': 'Faltou'
+    };
+    return statusMap[status] || status;
+  }
+
+  // Método para visualizar agendamento
+  viewAppointment(appointment: any): void {
+    console.log('Visualizar agendamento:', appointment);
+    // Aqui você pode implementar navegação para detalhes do agendamento
+    // ou abrir um modal com mais informações
+    this.closeDropdown();
   }
 }
