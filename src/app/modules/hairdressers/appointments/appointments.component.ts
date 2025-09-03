@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { DataService } from '../../../shared/data.service';
+import { ActivatedRoute } from '@angular/router';
 
 @Component({
   selector: 'app-hairdressers-appointments',
@@ -134,116 +135,193 @@ import { DataService } from '../../../shared/data.service';
         </div>
       </fieldset>
 
-      <!-- Lista de Agendamentos -->
+      <!-- Sistema de Controle de Agendamentos por Status -->
       <fieldset class="appointments-section">
         <legend>
           <i class="fas fa-list"></i>
-          Agendamentos
+          Centro de Controle de Agendamentos
         </legend>
-        <p class="description">Gerencie todos os seus agendamentos de forma organizada.</p>
+        <p class="description">Organize e gerencie todos os seus agendamentos por status para um controle mais eficiente.</p>
 
+        <!-- Sistema de Abas por Status -->
+        <div class="status-tabs">
+          <button
+            class="tab-button"
+            [class.active]="activeTab === 'all'"
+            (click)="setActiveTab('all')">
+            <i class="fas fa-calendar-alt"></i>
+            <span>Todos</span>
+            <span class="tab-count">{{ getTotalAppointments() }}</span>
+          </button>
+
+          <button
+            class="tab-button pending"
+            [class.active]="activeTab === 'pending'"
+            (click)="setActiveTab('pending')">
+            <i class="fas fa-clock"></i>
+            <span>Pendentes</span>
+            <span class="tab-count">{{ getPendingAppointments() }}</span>
+          </button>
+
+          <button
+            class="tab-button confirmed"
+            [class.active]="activeTab === 'confirmed'"
+            (click)="setActiveTab('confirmed')">
+            <i class="fas fa-check-circle"></i>
+            <span>Confirmados</span>
+            <span class="tab-count">{{ getConfirmedAppointments() }}</span>
+          </button>
+
+          <button
+            class="tab-button completed"
+            [class.active]="activeTab === 'completed'"
+            (click)="setActiveTab('completed')">
+            <i class="fas fa-check-double"></i>
+            <span>Concluídos</span>
+            <span class="tab-count">{{ getCompletedAppointments() }}</span>
+          </button>
+
+          <button
+            class="tab-button cancelled"
+            [class.active]="activeTab === 'cancelled'"
+            (click)="setActiveTab('cancelled')">
+            <i class="fas fa-times-circle"></i>
+            <span>Cancelados</span>
+            <span class="tab-count">{{ getCancelledAppointments() }}</span>
+          </button>
+
+          <button
+            class="tab-button no-show"
+            [class.active]="activeTab === 'no-show'"
+            (click)="setActiveTab('no-show')">
+            <i class="fas fa-user-times"></i>
+            <span>Não Apareceram</span>
+            <span class="tab-count">{{ getNoShowAppointments() }}</span>
+          </button>
+        </div>
+
+        <!-- Header da Seção Ativa -->
         <div class="section-header">
-          <span class="results-count">{{ filteredAppointments.length }} agendamento(s) encontrado(s)</span>
+          <div class="section-info">
+            <h3 class="section-title">
+              <i class="fas" [class]="getTabIcon(activeTab)"></i>
+              {{ getTabTitle(activeTab) }}
+            </h3>
+            <p class="section-description">{{ getTabDescription(activeTab) }}</p>
+          </div>
           <button class="btn-primary" (click)="createNewAppointment()">
             <i class="fas fa-plus"></i>
             Novo Agendamento
           </button>
         </div>
 
-        <div *ngIf="filteredAppointments.length === 0" class="empty-state">
-          <div class="empty-state-content">
-            <i class="fas fa-calendar-times"></i>
-            <h4>Nenhum agendamento encontrado</h4>
-            <p>{{ getEmptyStateMessage() }}</p>
+        <!-- Lista de Agendamentos por Status -->
+        <div class="appointments-container">
+          <!-- Estado Vazio -->
+          <div *ngIf="getFilteredAppointmentsByStatus().length === 0" class="empty-state">
+            <div class="empty-state-content">
+              <i class="fas" [class]="getTabIcon(activeTab)"></i>
+              <h4>{{ getEmptyStateTitle(activeTab) }}</h4>
+              <p>{{ getEmptyStateMessage(activeTab) }}</p>
+              <button class="btn-primary" (click)="createNewAppointment()">
+                <i class="fas fa-plus"></i>
+                Criar Primeiro Agendamento
+              </button>
+            </div>
           </div>
-        </div>
 
-        <div *ngIf="filteredAppointments.length > 0" class="appointments-grid">
-          <div *ngFor="let appointment of filteredAppointments; let i = index"
-               class="appointment-card"
-               [class]="appointment.status">
-            <div class="appointment-header">
-              <div class="client-info">
-                <h4>{{ appointment.clientName }}</h4>
-                <span class="appointment-date">{{ formatDate(appointment.date) }}</span>
-              </div>
-              <div class="status-badge" [class]="appointment.status">
-                <i class="fas" [class]="getStatusIcon(appointment.status)"></i>
-                {{ getStatusText(appointment.status) }}
-              </div>
-            </div>
-
-            <div class="appointment-content">
-              <div class="service-info">
-                <div class="service-name">
-                  <i class="fas fa-cut"></i>
-                  {{ appointment.service }}
+          <!-- Grid de Agendamentos -->
+          <div *ngIf="getFilteredAppointmentsByStatus().length > 0" class="appointments-grid">
+            <div *ngFor="let appointment of getFilteredAppointmentsByStatus(); let i = index"
+                 class="appointment-card"
+                 [class]="appointment.status"
+                 [class.highlight]="isHighlighted(appointment)"
+                 [attr.data-client]="appointment.clientName"
+                 [attr.data-date]="appointment.date"
+                 [attr.data-time]="appointment.time">
+              <div class="appointment-header">
+                <div class="client-info">
+                  <h4>{{ appointment.clientName }}</h4>
+                  <span class="appointment-date">{{ formatDate(appointment.date) }}</span>
                 </div>
-                <div class="service-time">
-                  <i class="fas fa-clock"></i>
-                  {{ appointment.time }} - {{ getEndTime(appointment) }}
-                  <span class="duration">({{ getServiceDuration(appointment) }}min)</span>
+                <div class="status-badge" [class]="appointment.status">
+                  <i class="fas" [class]="getStatusIcon(appointment.status)"></i>
+                  {{ getStatusText(appointment.status) }}
                 </div>
               </div>
 
-              <div class="appointment-details">
-                <div class="detail-item" *ngIf="appointment.price">
-                  <i class="fas fa-dollar-sign"></i>
-                  <span>CVE {{ appointment.price }}</span>
+              <div class="appointment-content">
+                <div class="service-info">
+                  <div class="service-name">
+                    <i class="fas fa-cut"></i>
+                    {{ appointment.service }}
+                  </div>
+                  <div class="service-time">
+                    <i class="fas fa-clock"></i>
+                    {{ appointment.time }} - {{ getEndTime(appointment) }}
+                    <span class="duration">({{ getServiceDuration(appointment) }}min)</span>
+                  </div>
                 </div>
-                <div class="detail-item">
-                  <i class="fas fa-phone"></i>
-                  <span>{{ getClientPhone(appointment) || 'Telefone não informado' }}</span>
+
+                <div class="appointment-details">
+                  <div class="detail-item" *ngIf="appointment.price">
+                    <i class="fas fa-dollar-sign"></i>
+                    <span>CVE {{ appointment.price }}</span>
+                  </div>
+                  <div class="detail-item">
+                    <i class="fas fa-phone"></i>
+                    <span>{{ getClientPhone(appointment) || 'Telefone não informado' }}</span>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div class="appointment-actions">
-              <button *ngIf="appointment.status === 'pending'"
-                     (click)="updateStatus(i, 'confirmed')"
-                     class="btn-action btn-confirm"
-                     title="Confirmar agendamento">
-                <i class="fas fa-check"></i>
-                Confirmar
-              </button>
+              <div class="appointment-actions">
+                <button *ngIf="appointment.status === 'pending'"
+                       (click)="updateStatus(i, 'confirmed')"
+                       class="btn-action btn-confirm"
+                       title="Confirmar agendamento">
+                  <i class="fas fa-check"></i>
+                  Confirmar
+                </button>
 
-              <button *ngIf="appointment.status === 'confirmed'"
-                     (click)="updateStatus(i, 'completed')"
-                     class="btn-action btn-complete"
-                     title="Marcar como concluído">
-                <i class="fas fa-check-double"></i>
-                Concluir
-              </button>
+                <button *ngIf="appointment.status === 'confirmed'"
+                       (click)="updateStatus(i, 'completed')"
+                       class="btn-action btn-complete"
+                       title="Marcar como concluído">
+                  <i class="fas fa-check-double"></i>
+                  Concluir
+                </button>
 
-              <button *ngIf="appointment.status === 'confirmed'"
-                     (click)="updateStatus(i, 'no-show')"
-                     class="btn-action btn-no-show"
-                     title="Cliente não apareceu">
-                <i class="fas fa-user-times"></i>
-                Não Apareceu
-              </button>
+                <button *ngIf="appointment.status === 'confirmed'"
+                       (click)="updateStatus(i, 'no-show')"
+                       class="btn-action btn-no-show"
+                       title="Cliente não apareceu">
+                  <i class="fas fa-user-times"></i>
+                  Não Apareceu
+                </button>
 
-              <button *ngIf="canCancel(appointment)"
-                     (click)="updateStatus(i, 'cancelled')"
-                     class="btn-action btn-cancel"
-                     title="Cancelar agendamento">
-                <i class="fas fa-times"></i>
-                Cancelar
-              </button>
+                <button *ngIf="canCancel(appointment)"
+                       (click)="updateStatus(i, 'cancelled')"
+                       class="btn-action btn-cancel"
+                       title="Cancelar agendamento">
+                  <i class="fas fa-times"></i>
+                  Cancelar
+                </button>
 
-              <button (click)="editAppointment(i)"
-                     class="btn-action btn-edit"
-                     title="Editar agendamento">
-                <i class="fas fa-edit"></i>
-                Editar
-              </button>
+                <button (click)="editAppointment(i)"
+                       class="btn-action btn-edit"
+                       title="Editar agendamento">
+                  <i class="fas fa-edit"></i>
+                  Editar
+                </button>
 
-              <button (click)="deleteAppointment(i)"
-                     class="btn-action btn-delete"
-                     title="Excluir agendamento">
-                <i class="fas fa-trash"></i>
-                Excluir
-              </button>
+                <button (click)="deleteAppointment(i)"
+                       class="btn-action btn-delete"
+                       title="Excluir agendamento">
+                  <i class="fas fa-trash"></i>
+                  Excluir
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -668,6 +746,13 @@ import { DataService } from '../../../shared/data.service';
       border-color: #3b82f6;
     }
 
+    .appointment-card.highlight {
+      border-color: var(--primary-color, #3b82f6);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25), 0 12px 30px rgba(0,0,0,0.12);
+      transform: translateY(-2px);
+      position: relative;
+    }
+
     .appointment-card.pending {
       border-left: 4px solid #f59e0b;
     }
@@ -907,6 +992,147 @@ import { DataService } from '../../../shared/data.service';
       box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
     }
 
+    /* Status Tabs */
+    .status-tabs {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 2rem;
+      flex-wrap: wrap;
+      border-bottom: 2px solid #e5e7eb;
+      padding-bottom: 1rem;
+    }
+
+    .tab-button {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.875rem 1.25rem;
+      border: 2px solid #e5e7eb;
+      border-radius: 12px;
+      background: white;
+      color: #6b7280;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      position: relative;
+      min-width: 140px;
+      justify-content: center;
+    }
+
+    .tab-button:hover {
+      background: #f9fafb;
+      border-color: #d1d5db;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    .tab-button.active {
+      background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+      color: white;
+      border-color: #3b82f6;
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+    }
+
+    .tab-button.pending {
+      border-color: #f59e0b;
+    }
+
+    .tab-button.pending.active {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      border-color: #f59e0b;
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
+    }
+
+    .tab-button.confirmed {
+      border-color: #3b82f6;
+    }
+
+    .tab-button.confirmed.active {
+      background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+      border-color: #3b82f6;
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+    }
+
+    .tab-button.completed {
+      border-color: #10b981;
+    }
+
+    .tab-button.completed.active {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      border-color: #10b981;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+    }
+
+    .tab-button.cancelled {
+      border-color: #ef4444;
+    }
+
+    .tab-button.cancelled.active {
+      background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+      border-color: #ef4444;
+      box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+    }
+
+    .tab-button.no-show {
+      border-color: #8b5cf6;
+    }
+
+    .tab-button.no-show.active {
+      background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+      border-color: #8b5cf6;
+      box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
+    }
+
+    .tab-button i {
+      font-size: 1.1rem;
+    }
+
+    .tab-button span {
+      font-size: 0.9rem;
+    }
+
+    .tab-count {
+      background: rgba(255, 255, 255, 0.2);
+      color: inherit;
+      border-radius: 999px;
+      padding: 0.25rem 0.5rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      min-width: 20px;
+      text-align: center;
+    }
+
+    .tab-button.active .tab-count {
+      background: rgba(255, 255, 255, 0.3);
+    }
+
+    /* Appointments Container */
+    .appointments-container {
+      min-height: 400px;
+    }
+
+    /* Section Info */
+    .section-info {
+      margin-bottom: 1.5rem;
+    }
+
+    .section-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #1e40af;
+      margin: 0 0 0.5rem 0;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .section-description {
+      color: #6b7280;
+      font-size: 0.95rem;
+      margin: 0;
+      font-style: italic;
+    }
+
     /* Responsive Design */
     @media (max-width: 768px) {
       .appointments {
@@ -947,6 +1173,20 @@ import { DataService } from '../../../shared/data.service';
         width: 100%;
         justify-content: center;
       }
+
+      .status-tabs {
+        gap: 0.25rem;
+      }
+
+      .tab-button {
+        padding: 0.75rem 1rem;
+        min-width: 120px;
+        font-size: 0.85rem;
+      }
+
+      .tab-button span {
+        font-size: 0.8rem;
+      }
     }
   `]
 })
@@ -963,6 +1203,9 @@ export class HairdressersAppointmentsComponent implements OnInit {
   showModal = false;
   isEditing = false;
   editingIndex: number | null = null;
+
+  // Tab system properties
+  activeTab: string = 'all';
 
   // Calendar view properties
   currentCalendarDate = new Date();
@@ -981,13 +1224,59 @@ export class HairdressersAppointmentsComponent implements OnInit {
     notes: ''
   };
 
-  constructor(private dataService: DataService) {}
+  constructor(private dataService: DataService, private route: ActivatedRoute) {}
 
   ngOnInit() {
     this.appointments = this.dataService.getAppointments();
     this.filteredAppointments = [...this.appointments];
     const hairstyles = this.dataService.getHairstyles();
     hairstyles.forEach(h => this.hairstylesMap.set(h.name, h));
+
+    // Handle deep-linking from notifications: client/date/time
+    this.route.queryParams.subscribe(params => {
+      const client = (params['client'] || '').toString();
+      const date = (params['date'] || '').toString();
+      const time = (params['time'] || '').toString();
+      if (client || date || time) {
+        if (date) {
+          this.dateFilter = 'custom';
+          this.customDate = date;
+        }
+        // Apply filters so the appointment will be in the list
+        this.filterAppointments();
+        // Scroll after the view updates
+        setTimeout(() => this.scrollToAppointment(client, date, time), 0);
+      }
+    });
+  }
+
+  // Highlight key for the referenced appointment
+  highlightedRefKey: string | null = null;
+
+  private scrollToAppointment(client: string, date: string, time: string) {
+    // Build selector based on available params
+    let selector = '.appointment-card';
+    if (client) selector += `[data-client="${client}"]`;
+    if (date) selector += `[data-date="${date}"]`;
+    if (time) selector += `[data-time="${time}"]`;
+
+    const el = document.querySelector(selector) as HTMLElement | null;
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      // Determine key to highlight
+      const key = `${el.getAttribute('data-client') || ''}__${el.getAttribute('data-date') || ''}__${el.getAttribute('data-time') || ''}`;
+      this.highlightedRefKey = key;
+      // Remove highlight after a few seconds
+      setTimeout(() => { this.highlightedRefKey = null; }, 6000);
+    }
+  }
+
+  isHighlighted(appointment: any): boolean {
+    return this.highlightedRefKey !== null && this.highlightedRefKey === this.getAppointmentKey(appointment);
+  }
+
+  private getAppointmentKey(appointment: any): string {
+    return `${appointment.clientName || ''}__${appointment.date || ''}__${appointment.time || ''}`;
   }
 
   onDateFilterChange() {
@@ -1002,8 +1291,8 @@ export class HairdressersAppointmentsComponent implements OnInit {
     let filteredByDate = [...this.appointments];
 
     if (this.dateFilter !== 'all') {
-      // Usar data base de setembro de 2024 para manter consistência
-      const baseDate = new Date('2024-09-03');
+      // Usar data atual para mostrar agendamentos corretos
+      const baseDate = new Date();
       const todayString = baseDate.toISOString().split('T')[0];
 
       switch (this.dateFilter) {
@@ -1154,14 +1443,13 @@ export class HairdressersAppointmentsComponent implements OnInit {
   // New methods to support the template
 
   getCurrentDate(): string {
-    // Usar data base de setembro de 2024 para manter consistência com os dados mock
-    const baseDate = new Date('2024-09-03');
-    return baseDate.toLocaleDateString('pt-PT', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    // Usar data atual para mostrar a data correta
+    return new Date().toLocaleDateString('pt-PT', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
   }
 
   getCurrentTime(): string {
-    // Usar horário fixo para manter consistência
-    return '14:30';
+    // Usar horário atual para mostrar o horário correto
+    return new Date().toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' });
   }
 
   getTotalAppointments(): number {
@@ -1169,8 +1457,8 @@ export class HairdressersAppointmentsComponent implements OnInit {
   }
 
   getCompletedToday(): number {
-    // Usar data base de setembro de 2024 para manter consistência
-    const todayString = '2024-09-03';
+    // Usar data atual para mostrar agendamentos de hoje
+    const todayString = new Date().toISOString().split('T')[0];
     return this.appointments.filter(app => app.status === 'completed' && app.date === todayString).length;
   }
 
@@ -1179,8 +1467,8 @@ export class HairdressersAppointmentsComponent implements OnInit {
   }
 
   getTodayRevenue(): number {
-    // Usar data base de setembro de 2024 para manter consistência
-    const todayString = '2024-09-03';
+    // Usar data atual para mostrar receita de hoje
+    const todayString = new Date().toISOString().split('T')[0];
     return this.appointments
       .filter(app => app.date === todayString && (app.status === 'completed' || app.status === 'confirmed'))
       .reduce((sum, app) => sum + (app.price || 0), 0);
@@ -1200,16 +1488,6 @@ export class HairdressersAppointmentsComponent implements OnInit {
     alert('Funcionalidade de vista calendário ainda não implementada.');
   }
 
-  getEmptyStateMessage(): string {
-    if (this.statusFilter !== 'all' && this.dateFilter !== 'all') {
-      return 'Nenhum agendamento encontrado para o status "' + this.statusFilter + '" e período "' + this.dateFilter + '".';
-    } else if (this.statusFilter !== 'all') {
-      return 'Nenhum agendamento encontrado para o status "' + this.statusFilter + '".';
-    } else if (this.dateFilter !== 'all') {
-      return 'Nenhum agendamento encontrado para o período "' + this.dateFilter + '".';
-    }
-    return 'Nenhum agendamento disponível.';
-  }
 
   formatDate(dateStr: string): string {
     const date = new Date(dateStr);
@@ -1247,7 +1525,96 @@ export class HairdressersAppointmentsComponent implements OnInit {
   }
 
   getMinDate(): string {
-    // Usar data base de setembro de 2024 para manter consistência
-    return '2024-09-03';
+    // Usar data atual como data mínima para agendamentos
+    return new Date().toISOString().split('T')[0];
+  }
+
+  // Tab system methods
+  setActiveTab(tab: string): void {
+    this.activeTab = tab;
+  }
+
+  getFilteredAppointmentsByStatus(): any[] {
+    if (this.activeTab === 'all') {
+      return this.filteredAppointments;
+    }
+    return this.filteredAppointments.filter(app => app.status === this.activeTab);
+  }
+
+  getTabIcon(tab: string): string {
+    const icons: {[key: string]: string} = {
+      'all': 'fa-calendar-alt',
+      'pending': 'fa-clock',
+      'confirmed': 'fa-check-circle',
+      'completed': 'fa-check-double',
+      'cancelled': 'fa-times-circle',
+      'no-show': 'fa-user-times'
+    };
+    return icons[tab] || 'fa-calendar-alt';
+  }
+
+  getTabTitle(tab: string): string {
+    const titles: {[key: string]: string} = {
+      'all': 'Todos os Agendamentos',
+      'pending': 'Agendamentos Pendentes',
+      'confirmed': 'Agendamentos Confirmados',
+      'completed': 'Agendamentos Concluídos',
+      'cancelled': 'Agendamentos Cancelados',
+      'no-show': 'Clientes que Não Apareceram'
+    };
+    return titles[tab] || 'Agendamentos';
+  }
+
+  getTabDescription(tab: string): string {
+    const descriptions: {[key: string]: string} = {
+      'all': 'Visualize todos os seus agendamentos em um só lugar',
+      'pending': 'Agendamentos aguardando confirmação do cliente',
+      'confirmed': 'Agendamentos confirmados e prontos para execução',
+      'completed': 'Agendamentos finalizados com sucesso',
+      'cancelled': 'Agendamentos que foram cancelados',
+      'no-show': 'Clientes que não compareceram aos agendamentos'
+    };
+    return descriptions[tab] || 'Gerencie seus agendamentos';
+  }
+
+  getEmptyStateTitle(tab: string): string {
+    const titles: {[key: string]: string} = {
+      'all': 'Nenhum agendamento encontrado',
+      'pending': 'Nenhum agendamento pendente',
+      'confirmed': 'Nenhum agendamento confirmado',
+      'completed': 'Nenhum agendamento concluído',
+      'cancelled': 'Nenhum agendamento cancelado',
+      'no-show': 'Nenhum cliente faltou'
+    };
+    return titles[tab] || 'Nenhum agendamento encontrado';
+  }
+
+  getEmptyStateMessage(tab: string): string {
+    const messages: {[key: string]: string} = {
+      'all': 'Você ainda não possui agendamentos cadastrados.',
+      'pending': 'Não há agendamentos aguardando confirmação.',
+      'confirmed': 'Não há agendamentos confirmados no momento.',
+      'completed': 'Nenhum agendamento foi concluído ainda.',
+      'cancelled': 'Nenhum agendamento foi cancelado.',
+      'no-show': 'Todos os clientes compareceram aos seus agendamentos.'
+    };
+    return messages[tab] || 'Nenhum agendamento encontrado para este status.';
+  }
+
+  // Count methods for tabs
+  getConfirmedAppointments(): number {
+    return this.appointments.filter(app => app.status === 'confirmed').length;
+  }
+
+  getCompletedAppointments(): number {
+    return this.appointments.filter(app => app.status === 'completed').length;
+  }
+
+  getCancelledAppointments(): number {
+    return this.appointments.filter(app => app.status === 'cancelled').length;
+  }
+
+  getNoShowAppointments(): number {
+    return this.appointments.filter(app => app.status === 'no-show').length;
   }
 }

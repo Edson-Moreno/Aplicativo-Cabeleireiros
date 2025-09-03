@@ -141,28 +141,58 @@
     </div>
   </div>
 
-  <!-- Agendamentos de Hoje -->
+  <!-- Agendamentos de Hoje - Versão Clean -->
   <div class="today-appointments">
-    <h3>Agendamentos de Hoje</h3>
+    <div class="section-header">
+      <h3>
+        <i class="fas fa-calendar-day"></i>
+        Agendamentos de Hoje
+      </h3>
+      <span class="appointment-count">{{ todaysAppointments.length }}</span>
+    </div>
+
     <div class="appointments-list">
-      <div *ngFor="let appointment of todaysAppointments" class="appointment-item" [ngClass]="appointment.status">
-        <div class="appointment-time">{{ appointment.time }}</div>
-        <div class="appointment-details">
-          <h4>{{ appointment.clientName }}</h4>
-          <p>{{ appointment.service }}</p>
-          <span class="appointment-price">CVE {{ appointment.price }}</span>
+      <div *ngFor="let appointment of todaysAppointments; trackBy: trackByAppointment"
+           class="appointment-card"
+           [ngClass]="appointment.status">
+
+        <div class="appointment-time">
+          <span class="time">{{ appointment.time }}</span>
         </div>
-        <div class="appointment-status">
-          <span class="status-badge" [ngClass]="appointment.status">
-            {{ appointment.status === 'confirmed' ? 'Confirmado' :
-               appointment.status === 'completed' ? 'Concluído' :
-               appointment.status === 'pending' ? 'Pendente' : 'Cancelado' }}
-          </span>
+
+        <div class="appointment-content">
+          <div class="client-info">
+            <h4>{{ appointment.clientName }}</h4>
+            <p class="service">{{ appointment.service }}</p>
+          </div>
+
+          <div class="appointment-details">
+            <span class="price">CVE {{ appointment.price }}</span>
+            <span class="status" [ngClass]="appointment.status">
+              {{ appointment.status === 'confirmed' ? 'Confirmado' :
+                 appointment.status === 'completed' ? 'Concluído' :
+                 appointment.status === 'pending' ? 'Pendente' : 'Cancelado' }}
+            </span>
+          </div>
+        </div>
+
+        <div class="appointment-actions">
+          <button class="btn-action" title="Ver detalhes">
+            <i class="fas fa-eye"></i>
+          </button>
+          <button class="btn-action" title="Editar">
+            <i class="fas fa-edit"></i>
+          </button>
         </div>
       </div>
-      <div *ngIf="todaysAppointments.length === 0" class="no-appointments">
-        <i class="fas fa-calendar-times"></i>
-        <p>Não há agendamentos para hoje</p>
+
+      <!-- Estado vazio -->
+      <div *ngIf="todaysAppointments.length === 0" class="empty-state">
+        <div class="empty-icon">
+          <i class="fas fa-calendar-times"></i>
+        </div>
+        <h4>Nenhum agendamento hoje</h4>
+        <p>Seu dia está livre para novos agendamentos</p>
       </div>
     </div>
   </div>

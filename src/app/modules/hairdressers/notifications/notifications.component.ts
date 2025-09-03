@@ -58,7 +58,7 @@ import { Router } from '@angular/router';
         </aside>
 
         <section class="ntf-list" *ngIf="filtered.length; else empty">
-          <article class="ntf-card" *ngFor="let n of filtered" [class.unread]="!n.read" [ngClass]="typeClass(n)">
+          <article class="ntf-card" *ngFor="let n of filtered" [class.unread]="!n.read" [ngClass]="typeClass(n)" (click)="onNotificationClick(n)">
             <div class="color-bar"></div>
 
             <div class="icon">
@@ -83,12 +83,12 @@ import { Router } from '@angular/router';
               </div>
 
               <div class="actions">
-                <button class="btn ghost" *ngIf="!n.read" (click)="markAsRead(n)"><i class="fas fa-check"></i>Marcar como lida</button>
-                <button class="btn ghost danger" (click)="delete(n)"><i class="fas fa-trash-alt"></i>Eliminar</button>
+                <button class="btn ghost" *ngIf="!n.read" (click)="markAsRead(n, $event)"><i class="fas fa-check"></i>Marcar como lida</button>
+                <button class="btn ghost danger" (click)="delete(n, $event)"><i class="fas fa-trash-alt"></i>Eliminar</button>
                 <ng-container *ngIf="n.type === 'special-time-request' || n.type === 'hairstyle-request'">
-                  <button class="btn primary" (click)="confirmSpecial(n)"><i class="fas fa-check-circle"></i>Confirmar</button>
-                  <button class="btn warning" (click)="requestFeedback(n)"><i class="fas fa-comment-dots"></i>Pedir Feedback</button>
-                  <button class="btn danger" (click)="rejectSpecial(n)"><i class="fas fa-times-circle"></i>Rejeitar</button>
+                  <button class="btn primary" (click)="confirmSpecial(n, $event)"><i class="fas fa-check-circle"></i>Confirmar</button>
+                  <button class="btn warning" (click)="requestFeedback(n, $event)"><i class="fas fa-comment-dots"></i>Pedir Feedback</button>
+                  <button class="btn danger" (click)="rejectSpecial(n, $event)"><i class="fas fa-times-circle"></i>Rejeitar</button>
                 </ng-container>
               </div>
             </div>
@@ -314,11 +314,13 @@ export class HairdressersNotificationsComponent implements OnInit, OnDestroy {
     }
   }
 
-  markAsRead(n: any) {
+  markAsRead(n: any, event?: Event) {
+    event?.stopPropagation();
     this.dataService.markNotificationAsRead(n.id);
   }
 
-  delete(n: any) {
+  delete(n: any, event?: Event) {
+    event?.stopPropagation();
     this.dataService.deleteNotification(n.id);
   }
 
@@ -334,15 +336,18 @@ export class HairdressersNotificationsComponent implements OnInit, OnDestroy {
     });
   }
 
-  confirmSpecial(n: any) {
+  confirmSpecial(n: any, event?: Event) {
+    event?.stopPropagation();
     this.dataService.handleSpecialRequestAction(n.id, 'confirm', { date: new Date().toISOString().split('T')[0], price: 500 });
   }
 
-  rejectSpecial(n: any) {
+  rejectSpecial(n: any, event?: Event) {
+    event?.stopPropagation();
     this.dataService.handleSpecialRequestAction(n.id, 'reject');
   }
 
-  requestFeedback(n: any) {
+  requestFeedback(n: any, event?: Event) {
+    event?.stopPropagation();
     this.dataService.handleSpecialRequestAction(n.id, 'feedback');
     // Open chat with this client and prefill subject/message based on type
     let subject = 'Solicitação de Feedback';
@@ -361,5 +366,38 @@ export class HairdressersNotificationsComponent implements OnInit, OnDestroy {
     const target = { id: `client-${n.clientName}`, name: n.clientName, role: 'client', subject, initialMessage } as any;
     this.dataService.setChatTarget(target);
     this.router.navigateByUrl('/hairdressers/chat');
+  }
+
+  onNotificationClick(n: any) {
+    // Mark as read and route based on type
+    this.dataService.markNotificationAsRead(n.id);
+
+    switch (n.type) {
+      case 'appointment-reminder':
+      case 'new-appointment': {
+        this.router.navigate(['/hairdressers/appointments'], {
+          queryParams: {
+            client: n.clientName || '',
+            date: n.appointmentDate || '',
+            time: n.appointmentTime || ''
+          }
+        });
+        break;
+      }
+      case 'special-time-request':
+      case 'hairstyle-request': {
+        this.router.navigate(['/hairdressers/special-requests'], {
+          queryParams: {
+            client: n.clientName || '',
+            time: n.appointmentTime || '',
+            id: n.specialRequestId || ''
+          }
+        });
+        break;
+      }
+      default:
+        // For other types keep user on page or navigate to a general destination if needed
+        break;
+    }
   }
 }

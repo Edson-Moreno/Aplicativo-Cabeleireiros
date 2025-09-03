@@ -26,14 +26,6 @@ import { MessagesComponent } from '../../../shared/messages/messages.component';
         <i class="fas fa-home"></i>
         <span>Home</span>
       </a>
-      <a routerLink="/hairdressers/profile" class="sidebar-item" routerLinkActive="active" (click)="closeDropdown()" role="menuitem" tabindex="0">
-        <i class="fas fa-user"></i>
-        <span>Meu Perfil</span>
-      </a>
-      <a routerLink="/hairdressers/clients" class="sidebar-item" routerLinkActive="active" (click)="closeDropdown()" role="menuitem" tabindex="0">
-        <i class="fas fa-users"></i>
-        <span>Meus Clientes</span>
-      </a>
       <a routerLink="/hairdressers/hairstyles" class="sidebar-item" routerLinkActive="active" (click)="closeDropdown()" role="menuitem" tabindex="0">
         <i class="fas fa-cut"></i>
         <span>Penteados</span>
@@ -50,10 +42,6 @@ import { MessagesComponent } from '../../../shared/messages/messages.component';
         <i class="fas fa-chart-bar"></i>
         <span>Relatórios</span>
       </a>
-      <a class="sidebar-item" (click)="openSettings($event)" role="menuitem" tabindex="0">
-        <i class="fas fa-cog"></i>
-        <span>Configurações</span>
-      </a>
     </div>
 
         <!-- Logo e Brand -->
@@ -69,6 +57,15 @@ import { MessagesComponent } from '../../../shared/messages/messages.component';
 
         <!-- Notification Icon moved here -->
         <div class="nav-tools">
+          <!-- Theme Toggle Button -->
+          <div class="theme-container">
+            <button class="theme-toggle-btn"
+                    title="Alternar Tema"
+                    (click)="toggleTheme()">
+              <i class="fas" [class]="colorSettings.theme === 'dark' ? 'fa-sun' : 'fa-moon'"></i>
+            </button>
+          </div>
+
           <div class="notification-container">
             <button class="notification-btn" title="Notificações" (click)="toggleNotifications($event)">
               🔔
@@ -236,16 +233,6 @@ import { MessagesComponent } from '../../../shared/messages/messages.component';
             <span>Home</span>
           </a>
 
-          <a routerLink="/hairdressers/profile" class="sidebar-item" routerLinkActive="active" (click)="toggleSidebar()">
-            <i class="fas fa-user"></i>
-            <span>Meu Perfil</span>
-          </a>
-
-          <a routerLink="/hairdressers/clients" class="sidebar-item" routerLinkActive="active" (click)="toggleSidebar()">
-            <i class="fas fa-users"></i>
-            <span>Meus Clientes</span>
-          </a>
-
           <a routerLink="/hairdressers/hairstyles" class="sidebar-item" routerLinkActive="active" (click)="toggleSidebar()">
             <i class="fas fa-cut"></i>
             <span>Penteados</span>
@@ -269,11 +256,6 @@ import { MessagesComponent } from '../../../shared/messages/messages.component';
           <a routerLink="/hairdressers/reports" class="sidebar-item" routerLinkActive="active" (click)="toggleSidebar()">
             <i class="fas fa-chart-bar"></i>
             <span>Relatórios</span>
-          </a>
-
-          <a routerLink="/hairdressers/settings" class="sidebar-item" routerLinkActive="active" (click)="toggleSidebar()">
-            <i class="fas fa-cog"></i>
-            <span>Configurações</span>
           </a>
         </div>
 
@@ -343,6 +325,9 @@ export class HairdressersNavigationNewComponent implements OnInit {
 
     this.reportSettings = { ...this.dataService.getReportSettings() };
     this.colorSettings = { ...this.dataService.getColorSettings() };
+
+    // Carregar tema salvo na inicialização
+    this.dataService.loadSavedTheme();
   }
 
   @HostListener('document:click', ['$event'])
@@ -414,6 +399,19 @@ export class HairdressersNavigationNewComponent implements OnInit {
     this.dataService.updateColorSettings(this.colorSettings);
     this.dataService.applyColorSettings();
     alert('Configurações de cores aplicadas com sucesso!');
+  }
+
+  toggleTheme(): void {
+    // Alternar entre tema claro e escuro
+    const newTheme = this.colorSettings.theme === 'dark' ? 'light' : 'dark';
+    this.colorSettings.theme = newTheme;
+
+    // Aplicar as mudanças
+    this.dataService.updateColorSettings(this.colorSettings);
+    this.dataService.applyColorSettings();
+
+    // Salvar no localStorage
+    this.dataService.saveSettings(this.colorSettings);
   }
 
   showUserMenu: boolean = false;

@@ -217,6 +217,114 @@
   display: none; /* Hidden as per current design */
 }
 
+/* ===========================================
+   THEME TOGGLE BUTTON
+   =========================================== */
+
+.theme-container {
+  margin-right: 8px;
+}
+
+.theme-toggle-btn {
+  background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+  border: none;
+  border-radius: 8px;
+  padding: 0.75rem;
+  cursor: pointer;
+  color: white;
+  font-size: 1rem;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+
+  &:hover {
+    background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+    transform: scale(1.05);
+    box-shadow: 0 4px 16px rgba(59, 130, 246, 0.4);
+  }
+
+  i {
+    transition: transform 0.3s ease;
+  }
+
+  &:hover i {
+    transform: rotate(15deg);
+  }
+}
+
+/* Dark theme support for navigation */
+.dark-theme .navbar {
+  background-color: #0f172a;
+  border-bottom-color: #1e293b;
+}
+
+.dark-theme .sidebar-menu-dropdown,
+.dark-theme .messages-dropdown,
+.dark-theme .settings-modal {
+  background-color: #0f172a;
+  border-color: #1e293b;
+}
+
+.dark-theme .sidebar-item {
+  color: #e2e8f0;
+  border-bottom-color: #1e293b;
+
+  &:hover {
+    background-color: #1e40af;
+  }
+}
+
+.dark-theme .settings-modal-content {
+  background-color: #0f172a;
+  border-color: #1e293b;
+}
+
+.dark-theme .settings-modal-header h3 {
+  color: #f1f5f9;
+}
+
+.dark-theme .settings-option {
+  background-color: #1e293b;
+  border-color: #334155;
+  color: #e2e8f0;
+
+  &:hover {
+    background-color: #334155;
+  }
+}
+
+.dark-theme .settings-section {
+  background-color: #1e293b;
+  border-color: #334155;
+}
+
+.dark-theme .settings-section h4 {
+  color: #f1f5f9;
+}
+
+.dark-theme .settings-group label {
+  color: #e2e8f0;
+}
+
+.dark-theme .settings-group input,
+.dark-theme .settings-group select {
+  background-color: #0f172a;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+
+.dark-theme .save-btn {
+  background-color: #3b82f6;
+
+  &:hover {
+    background-color: #2563eb;
+  }
+}
+
 .nav-user {
   display: flex;
   align-items: center;

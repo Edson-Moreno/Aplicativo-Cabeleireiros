@@ -131,3 +131,151 @@
   </div>
   </div>
 </nav>
+
+<!-- Modal de Tema e Personalização de Cores -->
+<div *ngIf="showSettingsModal" (click)="showSettingsModal=false" style="position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:2000; display:flex; align-items:center; justify-content:center;">
+  <div (click)="$event.stopPropagation()" style="width:95%; max-width:900px; max-height:90vh; overflow:auto; background:#fff; border-radius:16px; box-shadow:0 12px 32px rgba(0,0,0,.25);">
+    <div style="display:flex; align-items:center; justify-content:space-between; padding:16px 20px; border-bottom:1px solid #e5e7eb; background:linear-gradient(135deg,#f8fafc,#eef2f7); border-radius:16px 16px 0 0;">
+      <h3 style="margin:0; font-size:18px; font-weight:700; color:#1e40af; display:flex; align-items:center; gap:8px;">
+        <i class="fas fa-adjust" style="color:#2563eb"></i>
+        Tema do Sistema e Personalização de Cores
+      </h3>
+      <button (click)="showSettingsModal=false" title="Fechar" style="background:none; border:none; font-size:18px; color:#6b7280; cursor:pointer;"><i class="fas fa-times"></i></button>
+    </div>
+
+    <div style="padding:16px 20px; display:grid; gap:16px;">
+      <!-- Tema -->
+      <div style="border:1px solid #e5e7eb; border-radius:12px; padding:12px 16px;">
+        <div style="display:flex; align-items:center; gap:8px; color:#1e40af; font-weight:700; margin-bottom:8px;">
+          <i class="fas fa-moon"></i>
+          Tema do Sistema
+        </div>
+        <div style="display:flex; gap:12px; flex-wrap:wrap;">
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+            <input type="radio" name="theme" [checked]="colorSettings.theme!=='dark'" (change)="colorSettings.theme='light'" />
+            <span>Tema Claro</span>
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+            <input type="radio" name="theme" [checked]="colorSettings.theme==='dark'" (change)="colorSettings.theme='dark'" />
+            <span>Tema Escuro</span>
+          </label>
+          <button (click)="applyColorSettings()" style="margin-left:auto; background:linear-gradient(135deg,#3b82f6,#1d4ed8); color:#fff; border:none; border-radius:8px; padding:8px 12px; cursor:pointer;">Aplicar Tema</button>
+        </div>
+      </div>
+
+      <!-- Cores principais -->
+      <div style="border:1px solid #e5e7eb; border-radius:12px; padding:12px 16px;">
+        <div style="display:flex; align-items:center; gap:8px; color:#1e40af; font-weight:700; margin-bottom:8px;">
+          <i class="fas fa-palette"></i>
+          Cores Principais
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px;">
+          <label style="display:flex; align-items:center; justify-content:space-between; gap:12px; border:1px solid #e5e7eb; padding:8px 10px; border-radius:10px;">
+            <span>Primária</span>
+            <input type="color" value="#3b82f6" />
+          </label>
+          <label style="display:flex; align-items:center; justify-content:space-between; gap:12px; border:1px solid #e5e7eb; padding:8px 10px; border-radius:10px;">
+            <span>Cards (fundo)</span>
+            <input type="color" value="#ffffff" />
+          </label>
+          <label style="display:flex; align-items:center; justify-content:space-between; gap:12px; border:1px solid #e5e7eb; padding:8px 10px; border-radius:10px;">
+            <span>Links</span>
+            <input type="color" value="#3b82f6" />
+          </label>
+          <label style="display:flex; align-items:center; justify-content:space-between; gap:12px; border:1px solid #e5e7eb; padding:8px 10px; border-radius:10px;">
+            <span>Texto (principal)</span>
+            <input type="color" value="#1e293b" />
+          </label>
+        </div>
+      </div>
+
+      <!-- Barra Superior / Cabeçalho -->
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+        <div style="border:1px solid #e5e7eb; border-radius:12px; padding:12px 16px;">
+          <div style="display:flex; align-items:center; gap:8px; color:#1e40af; font-weight:700; margin-bottom:8px;">
+            <i class="fas fa-window-maximize"></i>
+            Barra Superior (gradiente)
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(2,1fr); gap:8px;">
+            <label style="display:flex; align-items:center; justify-content:space-between; gap:8px; border:1px solid #e5e7eb; padding:6px 8px; border-radius:8px;">
+              <span>Início</span>
+              <input type="color" value="#3b82f6" />
+            </label>
+            <label style="display:flex; align-items:center; justify-content:space-between; gap:8px; border:1px solid #e5e7eb; padding:6px 8px; border-radius:8px;">
+              <span>Fim</span>
+              <input type="color" value="#1d4ed8" />
+            </label>
+          </div>
+        </div>
+        <div style="border:1px solid #e5e7eb; border-radius:12px; padding:12px 16px;">
+          <div style="display:flex; align-items:center; gap:8px; color:#1e40af; font-weight:700; margin-bottom:8px;">
+            <i class="fas fa-heading"></i>
+            Cabeçalho
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(2,1fr); gap:8px;">
+            <label style="display:flex; align-items:center; justify-content:space-between; gap:8px; border:1px solid #e5e7eb; padding:6px 8px; border-radius:8px;">
+              <span>Fundo</span>
+              <input type="color" value="#f8fafc" />
+            </label>
+            <label style="display:flex; align-items:center; justify-content:space-between; gap:8px; border:1px solid #e5e7eb; padding:6px 8px; border-radius:8px;">
+              <span>Texto</span>
+              <input type="color" value="#1e40af" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sidebar / Cards -->
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+        <div style="border:1px solid #e5e7eb; border-radius:12px; padding:12px 16px;">
+          <div style="display:flex; align-items:center; gap:8px; color:#1e40af; font-weight:700; margin-bottom:8px;">
+            <i class="fas fa-columns"></i>
+            Barra Lateral
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px;">
+            <label style="display:flex; align-items:center; justify-content:space-between; gap:8px; border:1px solid #e5e7eb; padding:6px 8px; border-radius:8px;">
+              <span>Fundo</span>
+              <input type="color" value="#1e293b" />
+            </label>
+            <label style="display:flex; align-items:center; justify-content:space-between; gap:8px; border:1px solid #e5e7eb; padding:6px 8px; border-radius:8px;">
+              <span>Texto</span>
+              <input type="color" value="#cbd5e1" />
+            </label>
+            <label style="display:flex; align-items:center; justify-content:space-between; gap:8px; border:1px solid #e5e7eb; padding:6px 8px; border-radius:8px;">
+              <span>Hover</span>
+              <input type="color" value="#3b82f6" />
+            </label>
+          </div>
+        </div>
+        <div style="border:1px solid #e5e7eb; border-radius:12px; padding:12px 16px;">
+          <div style="display:flex; align-items:center; gap:8px; color:#1e40af; font-weight:700; margin-bottom:8px;">
+            <i class="fas fa-square"></i>
+            Cards
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(2,1fr); gap:8px;">
+            <label style="display:flex; align-items:center; justify-content:space-between; gap:8px; border:1px solid #e5e7eb; padding:6px 8px; border-radius:8px;">
+              <span>Fundo</span>
+              <input type="color" value="#ffffff" />
+            </label>
+            <label style="display:flex; align-items:center; justify-content:space-between; gap:8px; border:1px solid #e5e7eb; padding:6px 8px; border-radius:8px;">
+              <span>Texto</span>
+              <input type="color" value="#1e293b" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:12px; justify-content:flex-end; padding-top:8px;">
+        <button (click)="applyColorSettings()" style="background:linear-gradient(135deg,#10b981,#059669); color:#fff; border:none; border-radius:10px; padding:10px 14px; cursor:pointer;">
+          <i class="fas fa-check"></i> Aplicar
+        </button>
+        <button (click)="dataService.saveSettings({ colors: colorSettings, theme: colorSettings.theme || 'light', reportSettings: reportSettings })" style="background:#fff; border:2px solid #e5e7eb; border-radius:10px; padding:10px 14px; cursor:pointer;">
+          <i class="fas fa-save"></i> Guardar
+        </button>
+        <button (click)="showSettingsModal=false" style="background:linear-gradient(135deg,#ef4444,#dc2626); color:#fff; border:none; border-radius:10px; padding:10px 14px; cursor:pointer;">
+          <i class="fas fa-times"></i> Fechar
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

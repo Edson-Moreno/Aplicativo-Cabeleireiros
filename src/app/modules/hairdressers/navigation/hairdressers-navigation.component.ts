@@ -1,6 +1,7 @@
 import { Component, OnInit, HostListener, ElementRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
+import { Router } from '@angular/router';
 import { DataService } from '../../../shared/data.service';
 
 @Component({
@@ -59,7 +60,7 @@ export class HairdressersNavigationComponent implements OnInit {
   private prevNotificationIds = new Set<number>();
   private prevTotalMessagesCount = 0;
 
-  constructor(public dataService: DataService, private elementRef: ElementRef) {}
+  constructor(public dataService: DataService, private elementRef: ElementRef, private router: Router) {}
 
   ngOnInit(): void {
     this.dataService.notifications$.subscribe(notifications => {
@@ -260,12 +261,10 @@ export class HairdressersNavigationComponent implements OnInit {
   }
 
   toggleTheme(event: Event): void {
-    // Instead of toggling immediately, open the Settings modal focused on Theme & Colors
+    // Navegar para a página de Configurações focada em Tema/Cores
     event.stopPropagation();
     this.showUserMenu = false;
     this.showMenuDropdown = false;
-    this.showSettingsModal = true;
-    this.showReportSettings = false;
-    this.showColorSettings = true; // Focus on Theme/Colors section
+    this.router.navigate(['/hairdressers/settings'], { queryParams: { view: 'theme' }});
   }
 }

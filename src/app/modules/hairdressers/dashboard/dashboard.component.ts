@@ -125,8 +125,8 @@ export class HairdressersDashboardComponent implements OnInit {
   }
 
   loadTodaysAppointments() {
-    // Usar data base de setembro de 2024 para manter consistência com os dados mock
-    const today = '2024-09-03';
+    // Usar data atual para mostrar agendamentos de hoje
+    const today = new Date().toISOString().split('T')[0];
     const allAppointments = this.dataService.getAppointments();
 
     this.todaysAppointments = allAppointments
@@ -136,14 +136,13 @@ export class HairdressersDashboardComponent implements OnInit {
 
   // Utility methods for dashboard functionality
   getCurrentDate(): string {
-    // Usar data base de setembro de 2024 para manter consistência com os dados mock
-    const baseDate = new Date('2024-09-03');
-    return baseDate.toLocaleDateString('pt-BR');
+    // Usar data atual para mostrar a data correta
+    return new Date().toLocaleDateString('pt-BR');
   }
 
   getCurrentTime(): string {
-    // Usar horário fixo para manter consistência
-    return '14:30';
+    // Usar horário atual para mostrar o horário correto
+    return new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   }
 
   getUnreadNotifications(): number {
@@ -154,5 +153,95 @@ export class HairdressersDashboardComponent implements OnInit {
   getWaitingQueueCount(): number {
     const waitingQueue = this.dataService.getWaitingQueue();
     return waitingQueue.length;
+  }
+
+  // TrackBy function for better performance
+  trackByAppointment(index: number, appointment: any): any {
+    return appointment.id || index;
+  }
+
+  // Get service duration based on service name
+  getServiceDuration(serviceName: string): number {
+    const hairstyles = this.dataService.getHairstyles();
+    const service = hairstyles.find(h => h.name === serviceName);
+    return service ? service.duration : 60; // Default 60 minutes
+  }
+
+  // Get status icon based on appointment status
+  getStatusIcon(status: string): string {
+    switch (status) {
+      case 'confirmed': return 'fa-check-circle';
+      case 'completed': return 'fa-check-double';
+      case 'pending': return 'fa-clock';
+      case 'cancelled': return 'fa-times-circle';
+      default: return 'fa-question-circle';
+    }
+  }
+
+  // Check if appointment is currently active
+  isAppointmentActive(appointment: any): boolean {
+    if (appointment.status !== 'confirmed') return false;
+
+    const now = new Date();
+    const currentTime = now.getHours() * 60 + now.getMinutes();
+    const [hours, minutes] = appointment.time.split(':').map(Number);
+    const appointmentTime = hours * 60 + minutes;
+    const duration = this.getServiceDuration(appointment.service);
+
+    return currentTime >= appointmentTime && currentTime <= (appointmentTime + duration);
+  }
+
+  // Get appointment progress percentage
+  getAppointmentProgress(appointment: any): number {
+    if (!this.isAppointmentActive(appointment)) return 0;
+
+    const now = new Date();
+    const currentTime = now.getHours() * 60 + now.getMinutes();
+    const [hours, minutes] = appointment.time.split(':').map(Number);
+    const appointmentTime = hours * 60 + minutes;
+    const duration = this.getServiceDuration(appointment.service);
+
+    const elapsed = currentTime - appointmentTime;
+    return Math.min((elapsed / duration) * 100, 100);
+  }
+
+  // Get time remaining for active appointment
+  getTimeRemaining(appointment: any): string {
+    if (!this.isAppointmentActive(appointment)) return '';
+
+    const now = new Date();
+    const currentTime = now.getHours() * 60 + now.getMinutes();
+    const [hours, minutes] = appointment.time.split(':').map(Number);
+    const appointmentTime = hours * 60 + minutes;
+    const duration = this.getServiceDuration(appointment.service);
+
+    const remaining = (appointmentTime + duration) - currentTime;
+    const remainingHours = Math.floor(remaining / 60);
+    const remainingMinutes = remaining % 60;
+
+    if (remainingHours > 0) {
+      return `${remainingHours}h ${remainingMinutes}min`;
+    } else {
+      return `${remainingMinutes}min`;
+    }
+  }
+
+  // Get total revenue for today's appointments
+  getTodaysRevenue(): number {
+    return this.todaysAppointments.reduce((total, appointment) => {
+      return total + (appointment.price || 0);
+    }, 0);
+  }
+
+  // Get total duration for today's appointments
+  getTodaysDuration(): number {
+    return this.todaysAppointments.reduce((total, appointment) => {
+      return total + this.getServiceDuration(appointment.service);
+    }, 0);
+  }
+
+  // Get count of completed appointments today
+  getCompletedCount(): number {
+    return this.todaysAppointments.filter(appointment => appointment.status === 'completed').length;
   }
 }

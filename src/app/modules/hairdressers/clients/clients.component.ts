@@ -1,4 +1,4 @@
-ofimport { Component, OnInit } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DataService } from '../../../shared/data.service';
@@ -1440,12 +1440,12 @@ export class ClientsComponent implements OnInit {
             cancelledAppointments: 0,
             noShowAppointments: 0,
             totalSpent: 0,
-            lastVisit: new Date('2024-09-03'),
+            lastVisit: new Date('2025-09-03'),
             favoriteService: '',
             rating: 5,
             loyaltyPoints: 0,
             isSuperStar: false,
-            joinDate: new Date('2024-09-03'),
+            joinDate: new Date('2025-09-03'),
             preferredServices: [],
             notes: ''
           });
@@ -1544,12 +1544,12 @@ export class ClientsComponent implements OnInit {
       status: 'active',
       totalAppointments: 0,
       totalSpent: 0,
-      lastVisit: new Date('2024-09-03'),
+      lastVisit: new Date('2025-09-03'),
       favoriteService: '',
       rating: 5,
       loyaltyPoints: 0,
       isSuperStar: false,
-      joinDate: new Date('2024-09-03'),
+      joinDate: new Date('2025-09-03'),
       preferredServices: [],
       notes: ''
     };
@@ -1637,12 +1637,12 @@ export class ClientsComponent implements OnInit {
         cancelledAppointments: 0,
         noShowAppointments: 0,
         totalSpent: 0,
-        lastVisit: new Date('2024-09-03'),
+        lastVisit: new Date('2025-09-03'),
         favoriteService: this.newClient.favoriteService || '',
         rating: this.newClient.rating || 5,
         loyaltyPoints: 0,
         isSuperStar: false,
-        joinDate: new Date('2024-09-03'),
+        joinDate: new Date('2025-09-03'),
         preferredServices: this.newClient.preferredServices || [],
         notes: this.newClient.notes || ''
       };

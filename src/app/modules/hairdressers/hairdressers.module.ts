@@ -2,7 +2,6 @@ import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { hairdressersRoutes } from './hairdressers.routes';
-import { ClientsComponent } from './clients/clients.component';
 import { HairdressersDashboardComponent } from './dashboard/dashboard.component';
 import { AvailabilityComponent } from './availability/availability.component';
 import { HairdressersHairstylesComponent } from './hairstyles/hairstyles.component';
@@ -17,7 +16,6 @@ import { ReportsComponent } from './reports/reports.component';
   imports: [
     CommonModule,
     RouterModule.forChild(hairdressersRoutes),
-    ClientsComponent,
     HairdressersDashboardComponent,
     AvailabilityComponent,
     HairdressersHairstylesComponent,

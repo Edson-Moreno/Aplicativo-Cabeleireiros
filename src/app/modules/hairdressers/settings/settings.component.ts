@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DataService } from '../../../shared/data.service';
+import { ActivatedRoute } from '@angular/router';
 
 @Component({
   selector: 'app-hairdressers-settings',
@@ -9,10 +10,191 @@ import { DataService } from '../../../shared/data.service';
   imports: [CommonModule, FormsModule],
   template: `
     <section class="settings">
-      <h2>Configurações do Sistema</h2>
+      <h2>{{ themeViewActive ? 'Tema e Personalização de Cores' : 'Configurações do Sistema' }}</h2>
+
+      <!-- Novo Designer de Tema (UI moderna) -->
+      <div *ngIf="themeViewActive" style="display:grid; grid-template-columns:1.2fr 1fr; gap:16px; align-items:start;">
+        <!-- Pré-visualização -->
+        <div style="background:#fff; border:1px solid #e5e7eb; border-radius:16px; overflow:hidden; box-shadow:0 10px 30px rgba(0,0,0,.06);">
+          <!-- Barra Superior -->
+          <div [style.background]="'linear-gradient(135deg,' + colors.navbarBgStart + ',' + colors.navbarBgEnd + ')'" [style.color]="colors.navbarText" style="height:56px; display:flex; align-items:center; justify-content:space-between; padding:0 14px;">
+            <div style="display:flex; align-items:center; gap:10px; font-weight:700;">
+              <span style="width:28px; height:28px; border-radius:6px; background:#fff; opacity:.9; display:inline-block;"></span>
+              <span>Seu Salão</span>
+            </div>
+            <div style="display:flex; gap:10px; align-items:center;">
+              <span style="width:10px; height:10px; border-radius:50%; background:#22c55e;"></span>
+              <span style="width:28px; height:28px; border-radius:50%; background:#fff; opacity:.9; display:inline-block;"></span>
+            </div>
+          </div>
+          <!-- Corpo -->
+          <div style="display:grid; grid-template-columns:220px 1fr; min-height:340px;">
+            <!-- Sidebar -->
+            <div [style.background]="colors.sidebarBackground" [style.color]="colors.sidebarText" style="padding:14px; display:flex; flex-direction:column; gap:8px;">
+              <div style="font-weight:700; opacity:.85; margin-bottom:6px;">Menu</div>
+              <div style="height:38px; border-radius:10px; display:flex; align-items:center; gap:8px; padding:0 10px; background:rgba(255,255,255,.06);">
+                <i class="fas fa-home"></i>
+                <span>Dashboard</span>
+              </div>
+              <div [style.background]="colors.sidebarHover" style="height:38px; border-radius:10px; display:flex; align-items:center; gap:8px; padding:0 10px; color:#fff;">
+                <i class="fas fa-palette"></i>
+                <span>Tema & Cores</span>
+              </div>
+              <div style="height:38px; border-radius:10px; display:flex; align-items:center; gap:8px; padding:0 10px; background:rgba(255,255,255,.06);">
+                <i class="fas fa-bell"></i>
+                <span>Notificações</span>
+              </div>
+            </div>
+            <!-- Conteúdo -->
+            <div [style.background]="colors.appBackground" style="padding:16px;">
+              <div [style.background]="colors.headerBg" [style.color]="colors.headerText" style="border-radius:12px; padding:12px 14px; font-weight:700; display:flex; justify-content:space-between; align-items:center; border:1px solid #e5e7eb;">
+                <span>Bem-vindo(a)!</span>
+                <span style="opacity:.8; font-weight:600;">Cabeçalho</span>
+              </div>
+              <div style="display:grid; grid-template-columns:repeat(2,1fr); gap:12px; margin-top:12px;">
+                <div [style.background]="colors.cardBackground" [style.color]="colors.cardText" style="border:1px solid #e5e7eb; border-radius:12px; padding:12px;">
+                  <div style="font-weight:700; margin-bottom:6px;">Card Estatísticas</div>
+                  <div style="font-size:13px; opacity:.8;">Este é um exemplo de card. O texto reflete suas cores.</div>
+                  <button [style.background]="colors.primary" style="margin-top:10px; color:#fff; border:none; border-radius:8px; padding:8px 10px; font-weight:700; cursor:pointer;">Ação</button>
+                </div>
+                <div [style.background]="colors.cardBackground" [style.color]="colors.cardText" style="border:1px solid #e5e7eb; border-radius:12px; padding:12px;">
+                  <div style="font-weight:700; margin-bottom:6px;">Card Relatório</div>
+                  <div style="height:8px; border-radius:4px; background:linear-gradient(90deg, var(--primary-color,#3b82f6), #8b5cf6)"></div>
+                  <div style="height:8px; margin-top:6px; border-radius:4px; background:linear-gradient(90deg, #10b981, #06b6d4)"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Controlos -->
+        <div style="display:grid; gap:12px;">
+          <!-- Tema -->
+          <div style="background:#fff; border:1px solid #e5e7eb; border-radius:16px; padding:12px; box-shadow:0 6px 18px rgba(0,0,0,.05);">
+            <div style="display:flex; align-items:center; gap:8px; font-weight:700; color:#1e40af; margin-bottom:8px;">
+              <i class="fas fa-moon"></i>
+              Tema do Sistema
+            </div>
+            <div style="display:flex; gap:10px;">
+              <label style="flex:1; border:1px solid #e5e7eb; border-radius:10px; padding:8px 10px; display:flex; align-items:center; gap:8px; cursor:pointer;">
+                <input type="radio" name="theme" [checked]="theme!=='dark'" (change)="theme='light'; applyTheme()" />
+                <i class="fas fa-sun" style="color:#f59e0b"></i>
+                <span>Claro</span>
+              </label>
+              <label style="flex:1; border:1px solid #e5e7eb; border-radius:10px; padding:8px 10px; display:flex; align-items:center; gap:8px; cursor:pointer;">
+                <input type="radio" name="theme" [checked]="theme==='dark'" (change)="theme='dark'; applyTheme()" />
+                <i class="fas fa-moon" style="color:#6366f1"></i>
+                <span>Escuro</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Paleta principal -->
+          <div style="background:#fff; border:1px solid #e5e7eb; border-radius:16px; padding:12px; box-shadow:0 6px 18px rgba(0,0,0,.05);">
+            <div style="display:flex; align-items:center; gap:8px; font-weight:700; color:#1e40af; margin-bottom:8px;">
+              <i class="fas fa-palette"></i>
+              Cores Principais
+            </div>
+            <div style="display:grid; grid-template-columns:repeat(2,1fr); gap:8px;">
+              <label style="display:flex; align-items:center; justify-content:space-between; gap:8px; border:1px solid #e5e7eb; border-radius:10px; padding:6px 8px;">
+                <span>Primária</span>
+                <input type="color" [(ngModel)]="colors.primary" />
+              </label>
+              <label style="display:flex; align-items:center; justify-content:space-between; gap:8px; border:1px solid #e5e7eb; border-radius:10px; padding:6px 8px;">
+                <span>Links</span>
+                <input type="color" [(ngModel)]="colors.linkColor" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Barra superior / Cabeçalho -->
+          <div style="display:grid; grid-template-columns:1fr; gap:12px;">
+            <div style="background:#fff; border:1px solid #e5e7eb; border-radius:16px; padding:12px; box-shadow:0 6px 18px rgba(0,0,0,.05);">
+              <div style="display:flex; align-items:center; gap:8px; font-weight:700; color:#1e40af; margin-bottom:8px;">
+                <i class="fas fa-window-maximize"></i>
+                Barra Superior (gradiente)
+              </div>
+              <div style="display:grid; grid-template-columns:repeat(2,1fr); gap:8px;">
+                <label style="display:flex; align-items:center; justify-content:space-between; gap:8px; border:1px solid #e5e7eb; border-radius:10px; padding:6px 8px;">
+                  <span>Início</span>
+                  <input type="color" [(ngModel)]="colors.navbarBgStart" />
+                </label>
+                <label style="display:flex; align-items:center; justify-content:space-between; gap:8px; border:1px solid #e5e7eb; border-radius:10px; padding:6px 8px;">
+                  <span>Fim</span>
+                  <input type="color" [(ngModel)]="colors.navbarBgEnd" />
+                </label>
+                <label style="grid-column:1 / -1; display:flex; align-items:center; justify-content:space-between; gap:8px; border:1px solid #e5e7eb; border-radius:10px; padding:6px 8px;">
+                  <span>Texto</span>
+                  <input type="color" [(ngModel)]="colors.navbarText" />
+                </label>
+              </div>
+            </div>
+
+            <div style="background:#fff; border:1px solid #e5e7eb; border-radius:16px; padding:12px; box-shadow:0 6px 18px rgba(0,0,0,.05);">
+              <div style="display:flex; align-items:center; gap:8px; font-weight:700; color:#1e40af; margin-bottom:8px;">
+                <i class="fas fa-heading"></i>
+                Cabeçalho
+              </div>
+              <div style="display:grid; grid-template-columns:repeat(2,1fr); gap:8px;">
+                <label style="display:flex; align-items:center; justify-content:space-between; gap:8px; border:1px solid #e5e7eb; border-radius:10px; padding:6px 8px;">
+                  <span>Fundo</span>
+                  <input type="color" [(ngModel)]="colors.headerBg" />
+                </label>
+                <label style="display:flex; align-items:center; justify-content:space-between; gap:8px; border:1px solid #e5e7eb; border-radius:10px; padding:6px 8px;">
+                  <span>Texto</span>
+                  <input type="color" [(ngModel)]="colors.headerText" />
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sidebar / Cards -->
+          <div style="background:#fff; border:1px solid #e5e7eb; border-radius:16px; padding:12px; box-shadow:0 6px 18px rgba(0,0,0,.05);">
+            <div style="display:flex; align-items:center; gap:8px; font-weight:700; color:#1e40af; margin-bottom:8px;">
+              <i class="fas fa-columns"></i>
+              Barra Lateral e Cards
+            </div>
+            <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px;">
+              <label style="display:flex; align-items:center; justify-content:space-between; gap:8px; border:1px solid #e5e7eb; border-radius:10px; padding:6px 8px;">
+                <span>Sidebar Fundo</span>
+                <input type="color" [(ngModel)]="colors.sidebarBackground" />
+              </label>
+              <label style="display:flex; align-items:center; justify-content:space-between; gap:8px; border:1px solid #e5e7eb; border-radius:10px; padding:6px 8px;">
+                <span>Sidebar Texto</span>
+                <input type="color" [(ngModel)]="colors.sidebarText" />
+              </label>
+              <label style="display:flex; align-items:center; justify-content:space-between; gap:8px; border:1px solid #e5e7eb; border-radius:10px; padding:6px 8px;">
+                <span>Sidebar Hover</span>
+                <input type="color" [(ngModel)]="colors.sidebarHover" />
+              </label>
+              <label style="grid-column:1 / -1; display:flex; align-items:center; justify-content:space-between; gap:8px; border:1px solid #e5e7eb; border-radius:10px; padding:6px 8px;">
+                <span>Card Fundo</span>
+                <input type="color" [(ngModel)]="colors.cardBackground" />
+              </label>
+              <label style="grid-column:1 / -1; display:flex; align-items:center; justify-content:space-between; gap:8px; border:1px solid #e5e7eb; border-radius:10px; padding:6px 8px;">
+                <span>Card Texto</span>
+                <input type="color" [(ngModel)]="colors.cardText" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Ações -->
+          <div style="display:flex; gap:10px; justify-content:flex-end;">
+            <button (click)="applyColors(); applyTheme()" style="background:linear-gradient(135deg,#10b981,#059669); color:#fff; border:none; border-radius:10px; padding:10px 14px; font-weight:700; cursor:pointer;">
+              <i class="fas fa-check"></i> Aplicar
+            </button>
+            <button (click)="saveSettings()" style="background:#fff; border:2px solid #e5e7eb; border-radius:10px; padding:10px 14px; font-weight:700; cursor:pointer;">
+              <i class="fas fa-save"></i> Guardar
+            </button>
+            <button (click)="resetAllSettings()" style="background:linear-gradient(135deg,#ef4444,#dc2626); color:#fff; border:none; border-radius:10px; padding:10px 14px; font-weight:700; cursor:pointer;">
+              <i class="fas fa-undo-alt"></i> Restaurar Tudo
+            </button>
+          </div>
+        </div>
+      </div>
 
       <!-- Personalização de Cores -->
-      <fieldset class="color-customization">
+      <fieldset class="color-customization" *ngIf="false">
         <legend>
           <i class="fas fa-palette"></i>
           Personalização de Cores
@@ -253,7 +435,7 @@ import { DataService } from '../../../shared/data.service';
       </fieldset>
 
       <!-- Tema do Sistema -->
-      <fieldset class="theme-settings">
+      <fieldset class="theme-settings" *ngIf="false">
         <legend>
           <i class="fas fa-moon"></i>
           Tema do Sistema
@@ -292,7 +474,7 @@ import { DataService } from '../../../shared/data.service';
       </fieldset>
 
       <!-- Sons e Alertas -->
-      <fieldset class="sound-settings">
+      <fieldset class="sound-settings" *ngIf="!themeViewActive">
         <legend>
           <i class="fas fa-volume-up"></i>
           Sons e Alertas
@@ -355,7 +537,7 @@ import { DataService } from '../../../shared/data.service';
       </fieldset>
 
       <!-- Configurações de Notificações -->
-      <fieldset class="notification-settings">
+      <fieldset class="notification-settings" *ngIf="!themeViewActive">
         <legend>
           <i class="fas fa-bell"></i>
           Configurações de Notificações
@@ -423,14 +605,10 @@ import { DataService } from '../../../shared/data.service';
       </fieldset>
 
       <!-- Ações -->
-      <div class="settings-actions">
+      <div class="settings-actions" *ngIf="!themeViewActive">
         <button type="button" class="btn-save" (click)="saveSettings()">
           <i class="fas fa-save"></i>
-          Salvar Todas as Configurações
-        </button>
-        <button type="button" class="btn-preview" (click)="previewSettings()">
-          <i class="fas fa-eye"></i>
-          Visualizar Alterações
+          Guardar
         </button>
         <button type="button" class="btn-reset-all" (click)="resetAllSettings()">
           <i class="fas fa-undo-alt"></i>
@@ -1074,12 +1252,32 @@ export class HairdressersSettingsComponent implements OnInit {
     volume: 0.8
   };
 
-  constructor(private dataService: DataService) {}
+  themeViewActive = false;
+
+  constructor(private dataService: DataService, private route: ActivatedRoute) {}
 
   ngOnInit() {
+    // Verificar se foi aberto no modo Tema/Cores
+    this.route.queryParams.subscribe(params => {
+      this.themeViewActive = (params && params['view'] === 'theme');
+    });
+
     // Aplicar o tema atual quando o componente for inicializado
     this.applyTheme();
     this.loadSettings();
+
+    // Sincronizar estado inicial com o serviço central (garante consistência noutros componentes)
+    try {
+      this.dataService.updateColorSettings({
+        primary: this.colors.primary,
+        cardBackground: this.colors.cardBackground,
+        linkColor: this.colors.linkColor,
+        sidebarBackground: this.colors.sidebarBackground,
+        sidebarText: this.colors.sidebarText,
+        sidebarHover: this.colors.sidebarHover,
+        theme: this.theme
+      });
+    } catch {}
   }
 
   applyColors() {
@@ -1120,6 +1318,20 @@ export class HairdressersSettingsComponent implements OnInit {
     document.documentElement.style.setProperty('--info-color', this.colors.infoColor);
     document.documentElement.style.setProperty('--info-bg', this.colors.infoBg);
     document.documentElement.style.setProperty('--revenue-color', this.colors.revenueColor);
+
+    // Sincronizar com o estado central e aplicar imediatamente onde for usado
+    try {
+      this.dataService.updateColorSettings({
+        primary: this.colors.primary,
+        cardBackground: this.colors.cardBackground,
+        linkColor: this.colors.linkColor,
+        sidebarBackground: this.colors.sidebarBackground,
+        sidebarText: this.colors.sidebarText,
+        sidebarHover: this.colors.sidebarHover,
+        theme: this.theme
+      });
+      this.dataService.applyColorSettings();
+    } catch {}
   }
 
   applyTheme() {
@@ -1130,6 +1342,19 @@ export class HairdressersSettingsComponent implements OnInit {
       document.documentElement.classList.remove('dark-theme');
       document.documentElement.classList.add('light-theme');
     }
+
+    // Atualizar tema no serviço central (usado por outros componentes)
+    try {
+      this.dataService.updateColorSettings({ theme: this.theme });
+      this.dataService.applyColorSettings();
+    } catch {}
+
+    // Persistir tema selecionado no armazenamento de configurações
+    try {
+      const current = this.dataService.getSettings() || {};
+      const updated = { ...current, theme: this.theme };
+      this.dataService.saveSettings(updated);
+    } catch {}
   }
 
   resetColors() {

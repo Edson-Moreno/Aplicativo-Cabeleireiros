@@ -1598,6 +1598,8 @@ export class DataService {
 
   applyColorSettings() {
     const settings = this.colorSettingsSubject.value;
+
+    // Aplicar variáveis CSS customizadas
     document.documentElement.style.setProperty('--primary-color', settings.primary);
     document.documentElement.style.setProperty('--card-background-color', settings.cardBackground);
     document.documentElement.style.setProperty('--link-color', settings.linkColor);
@@ -1605,12 +1607,48 @@ export class DataService {
     document.documentElement.style.setProperty('--sidebar-text-color', settings.sidebarText);
     document.documentElement.style.setProperty('--sidebar-hover-color', settings.sidebarHover);
 
+    // Aplicar tema (claro/escuro)
     if (settings.theme === 'dark') {
       document.documentElement.classList.add('dark-theme');
       document.documentElement.classList.remove('light-theme');
+      // Salvar preferência no localStorage
+      localStorage.setItem('theme', 'dark');
     } else {
       document.documentElement.classList.remove('dark-theme');
       document.documentElement.classList.add('light-theme');
+      // Salvar preferência no localStorage
+      localStorage.setItem('theme', 'light');
+    }
+
+    // Salvar todas as configurações
+    this.saveSettings(settings);
+  }
+
+  // Método para alternar tema rapidamente
+  toggleTheme() {
+    const currentSettings = this.colorSettingsSubject.value;
+    const newTheme = currentSettings.theme === 'dark' ? 'light' : 'dark';
+
+    const updatedSettings = {
+      ...currentSettings,
+      theme: newTheme
+    };
+
+    this.updateColorSettings(updatedSettings);
+    this.applyColorSettings();
+  }
+
+  // Método para carregar tema salvo
+  loadSavedTheme() {
+    const savedTheme = localStorage.getItem('theme');
+    if (savedTheme) {
+      const currentSettings = this.colorSettingsSubject.value;
+      const updatedSettings = {
+        ...currentSettings,
+        theme: savedTheme
+      };
+      this.updateColorSettings(updatedSettings);
+      this.applyColorSettings();
     }
   }
 

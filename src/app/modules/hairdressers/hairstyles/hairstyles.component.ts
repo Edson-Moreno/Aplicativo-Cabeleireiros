@@ -78,7 +78,7 @@ import { DataService } from '../../../shared/data.service';
             <div class="hairstyle-content">
               <div class="hairstyle-meta">
                 <div class="meta-item">
-                  <i class="fas fa-euro-sign"></i>
+                  <i class="fas fa-dollar-sign"></i>
                   <span>CVE {{ hairstyle.price }}</span>
                 </div>
                 <div class="meta-item">
