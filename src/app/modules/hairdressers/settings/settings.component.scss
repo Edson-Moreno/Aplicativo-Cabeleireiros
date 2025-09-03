@@ -1,0 +1,95 @@
+:host {
+  display: block;
+  max-width: 600px;
+  margin: 0 auto;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  color: var(--text-color, #1f2937);
+  background-color: var(--primary-bg-color, #f9fafb);
+  padding: 2rem;
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.05);
+  height: fit-content;
+}
+
+h2 {
+  text-align: center;
+  color: var(--primary-color, #2563eb);
+  font-weight: 700;
+  margin-bottom: 2rem;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+label {
+  font-weight: 600;
+  color: var(--text-color, #374151);
+  margin-bottom: 0.5rem;
+  display: block;
+}
+
+input[type="text"],
+input[type="email"],
+input[type="password"],
+select {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border-color, #d1d5db);
+  border-radius: 8px;
+  font-size: 1rem;
+  transition: border-color 0.3s ease;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+input[type="text"]:focus,
+input[type="email"]:focus,
+input[type="password"]:focus,
+select:focus {
+  border-color: var(--primary-color, #2563eb);
+  outline: none;
+  box-shadow: 0 0 8px rgb(37 99 235 / 0.4);
+}
+
+button {
+  background-color: var(--primary-color, #2563eb);
+  color: white;
+  font-weight: 700;
+  padding: 0.75rem 1rem;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background-color 0.3s ease, transform 0.3s ease;
+  width: 100%;
+  font-size: 1.1rem;
+  will-change: transform;
+}
+
+button:hover {
+  background-color: var(--hover-color, #1e40af);
+  transform: scale(1.05);
+}
+
+@media (max-width: 768px) {
+  :host {
+    margin: 1rem auto;
+    padding: 1.5rem;
+  }
+
+  form {
+    gap: 1rem;
+  }
+
+  .color-picker {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+
+  .color-picker input[type="color"] {
+    width: 60px;
+    height: 40px;
+  }
+}

@@ -1,0 +1,167 @@
+/* You can add global styles to this file, and also import other style files */
+
+/* Import FontAwesome */
+@import '@fortawesome/fontawesome-free/css/all.css';
+
+
+// Variáveis CSS para temas
+:root {
+  // Tema claro (padrão)
+  --primary-bg-color: #f5f5f5;
+  --secondary-bg-color: #ffffff;
+  --text-color: #333333;
+  --card-bg-color: #ffffff;
+  --border-color: #dddddd;
+  --primary-color: #3498db;
+  --hover-color: #2980b9;
+  --success-color: #2ecc71;
+  --accent-color: #9b59b6;
+}
+
+.light-theme {
+  // Tema claro (padrão explícito)
+  --primary-bg-color: #f5f5f5;
+  --secondary-bg-color: #ffffff;
+  --text-color: #333333;
+  --card-bg-color: #ffffff;
+  --border-color: #dddddd;
+  --primary-color: #3498db;
+  --hover-color: #2980b9;
+  --success-color: #2ecc71;
+  --accent-color: #9b59b6;
+}
+
+.dark-theme {
+  // Tema escuro
+  --primary-bg-color: #1a1a1a;
+  --secondary-bg-color: #2d2d2d;
+  --text-color: #ffffff;
+  --card-bg-color: #2d2d2d;
+  --border-color: #404040;
+  --primary-color: #64b5f6;
+  --hover-color: #90caf9;
+  --success-color: #81c784;
+  --accent-color: #ba68c8;
+}
+
+// Estilos globais para a aplicação de cabeleireiros
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+  background-color: var(--primary-bg-color);
+  color: var(--text-color);
+  line-height: 1.6;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.main {
+  padding: 20px;
+  padding-top: 90px; /* Account for fixed navigation height + padding */
+  min-height: calc(100vh - 90px);
+}
+
+// Estilos para botões
+.btn-primary {
+  background-color: var(--primary-color);
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 16px;
+  transition: background-color 0.3s ease;
+  
+  &:hover {
+    background-color: var(--hover-color);
+  }
+}
+
+.btn-secondary {
+  background-color: var(--success-color);
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 16px;
+  transition: background-color 0.3s ease;
+  
+  &:hover {
+    filter: brightness(0.9);
+  }
+}
+
+.btn-accent {
+  background-color: var(--accent-color);
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 16px;
+  transition: background-color 0.3s ease;
+  
+  &:hover {
+    filter: brightness(0.9);
+  }
+}
+
+// Estilos para cards
+.card {
+  background: var(--card-bg-color);
+  border-radius: 8px;
+  padding: 20px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+  margin-bottom: 20px;
+  transition: background-color 0.3s ease;
+}
+
+.card-title {
+  color: var(--text-color);
+  font-size: 1.5rem;
+  margin-bottom: 15px;
+}
+
+// Estilos para formulários
+.form-group {
+  margin-bottom: 15px;
+}
+
+.form-label {
+  display: block;
+  margin-bottom: 5px;
+  font-weight: bold;
+  color: var(--text-color);
+}
+
+.form-input {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  font-size: 16px;
+  background-color: var(--secondary-bg-color);
+  color: var(--text-color);
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  
+  &:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);
+  }
+}
+
+/* Ocultar barra de rolagem */
+html {
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE e Edge */
+}
+
+html::-webkit-scrollbar {
+  display: none; /* Chrome, Safari e Opera */
+}

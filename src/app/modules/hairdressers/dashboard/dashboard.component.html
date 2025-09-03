@@ -1,0 +1,209 @@
+<!-- Dashboard Content -->
+<div class="dashboard-container">
+  <!-- Header Profissional -->
+  <header class="dashboard-header">
+    <div class="header-content">
+      <div class="header-left">
+        <h1 class="main-title">
+          <i class="fas fa-tachometer-alt"></i>
+          Dashboard do Cabeleireiro
+        </h1>
+        <p class="subtitle">Visão geral completa do seu negócio e performance</p>
+      </div>
+      <div class="header-right">
+        <div class="date-info">
+          <span class="current-date">{{ getCurrentDate() }}</span>
+          <span class="time-info">{{ getCurrentTime() }}</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- KPIs Principais -->
+  <section class="kpi-section">
+    <div class="kpi-grid">
+      <div class="kpi-card primary">
+        <div class="kpi-icon">
+          <i class="fas fa-clock"></i>
+        </div>
+        <div class="kpi-content">
+          <h3>{{ appointmentStats.pending }}</h3>
+          <p>Agendamentos Pendentes</p>
+          <span class="kpi-trend">Aguardando confirmação</span>
+        </div>
+      </div>
+
+      <div class="kpi-card success">
+        <div class="kpi-icon">
+          <i class="fas fa-check-circle"></i>
+        </div>
+        <div class="kpi-content">
+          <h3>{{ appointmentStats.confirmed }}</h3>
+          <p>Agendamentos Confirmados</p>
+          <span class="kpi-trend">Prontos para execução</span>
+        </div>
+      </div>
+
+      <div class="kpi-card revenue">
+        <div class="kpi-icon">
+          <i class="fas fa-dollar-sign"></i>
+        </div>
+        <div class="kpi-content">
+          <h3>CVE {{ revenueStats.totalRevenue | number:'1.0-0' }}</h3>
+          <p>Receita Total</p>
+          <span class="kpi-trend">Este mês</span>
+        </div>
+      </div>
+
+      <div class="kpi-card info">
+        <div class="kpi-icon">
+          <i class="fas fa-bell"></i>
+        </div>
+        <div class="kpi-content">
+          <h3>{{ getUnreadNotifications() }}</h3>
+          <p>Notificações</p>
+          <span class="kpi-trend">Não lidas</span>
+        </div>
+      </div>
+
+      <div class="kpi-card warning">
+        <div class="kpi-icon">
+          <i class="fas fa-users"></i>
+        </div>
+        <div class="kpi-content">
+          <h3>{{ getWaitingQueueCount() }}</h3>
+          <p>Fila de Espera</p>
+          <span class="kpi-trend">Clientes aguardando</span>
+        </div>
+      </div>
+
+      <div class="kpi-card danger">
+        <div class="kpi-icon">
+          <i class="fas fa-calendar-alt"></i>
+        </div>
+        <div class="kpi-content">
+          <h3>{{ workHoursStats.totalWeeklyHours }}h</h3>
+          <p>Horas de Trabalho</p>
+          <span class="kpi-trend">Por semana</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Gráficos -->
+  <div class="charts-grid">
+    <div class="chart-card">
+      <h3>Status dos Agendamentos</h3>
+      <div class="chart-container">
+        <div class="chart-bar" *ngFor="let item of appointmentChartData">
+          <div class="bar-label">{{ item.label }}</div>
+          <div class="bar-track">
+            <div class="bar-fill" [style.width.%]="item.percentage" [style.background-color]="item.color">
+              <span class="bar-value">{{ item.value }}</span>
+            </div>
+          </div>
+          <div class="bar-percentage">{{ item.percentage }}%</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <h3>Receita por Serviço</h3>
+      <div class="chart-container">
+        <div class="revenue-item" *ngFor="let item of revenueByService">
+          <div class="service-name">{{ item.service }}</div>
+          <div class="revenue-bar">
+            <div class="revenue-fill" [style.width.%]="item.percentage"></div>
+          </div>
+          <div class="revenue-amount">CVE {{ item.revenue }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <h3>Distribuição de Horas</h3>
+      <div class="work-hours-chart">
+        <div class="hours-summary">
+          <div class="hours-item">
+            <span class="hours-label">Horas/Semana:</span>
+            <span class="hours-value">{{ workHoursStats.totalWeeklyHours }}h</span>
+          </div>
+          <div class="hours-item">
+            <span class="hours-label">Média/Dia:</span>
+            <span class="hours-value">{{ workHoursStats.averageDailyHours | number:'1.1-1' }}h</span>
+          </div>
+          <div class="hours-item">
+            <span class="hours-label">Dias Trabalhados:</span>
+            <span class="hours-value">{{ workHoursStats.workingDaysCount }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Agendamentos de Hoje -->
+  <div class="today-appointments">
+    <h3>Agendamentos de Hoje</h3>
+    <div class="appointments-list">
+      <div *ngFor="let appointment of todaysAppointments" class="appointment-item" [ngClass]="appointment.status">
+        <div class="appointment-time">{{ appointment.time }}</div>
+        <div class="appointment-details">
+          <h4>{{ appointment.clientName }}</h4>
+          <p>{{ appointment.service }}</p>
+          <span class="appointment-price">CVE {{ appointment.price }}</span>
+        </div>
+        <div class="appointment-status">
+          <span class="status-badge" [ngClass]="appointment.status">
+            {{ appointment.status === 'confirmed' ? 'Confirmado' :
+               appointment.status === 'completed' ? 'Concluído' :
+               appointment.status === 'pending' ? 'Pendente' : 'Cancelado' }}
+          </span>
+        </div>
+      </div>
+      <div *ngIf="todaysAppointments.length === 0" class="no-appointments">
+        <i class="fas fa-calendar-times"></i>
+        <p>Não há agendamentos para hoje</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Calendário Visual -->
+  <div class="calendar-section">
+    <h3>Calendário de Agendamentos</h3>
+    <app-calendar></app-calendar>
+  </div>
+
+  <!-- Penteados Disponíveis -->
+  <div class="hairstyles-summary">
+    <h3>Penteados Mais Populares</h3>
+    <div class="hairstyles-grid">
+      <div *ngFor="let style of popularHairstyles" class="hairstyle-card">
+        <div class="hairstyle-image">{{ style.name.charAt(0) }}</div>
+        <div class="hairstyle-info">
+          <h4>{{ style.name }}</h4>
+          <p>CVE {{ style.price }}</p>
+          <small>{{ style.count }} agendamentos</small>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Resumo de Agendamentos -->
+  <div class="appointments-summary">
+    <h3>Resumo de Agendamentos</h3>
+    <div class="summary-grid">
+      <div class="summary-item">
+        <h4>Total de Agendamentos</h4>
+        <p class="summary-number">{{ appointmentStats.total }}</p>
+      </div>
+      <div class="summary-item">
+        <h4>Taxa de Conclusão</h4>
+        <p class="summary-number">{{ completionRate }}%</p>
+      </div>
+      <div class="summary-item">
+        <h4>Receita Média</h4>
+        <p class="summary-number">CVE {{ revenueStats.averageRevenue | number:'1.0-0' }}</p>
+      </div>
+    </div>
+  </div>
+</div>

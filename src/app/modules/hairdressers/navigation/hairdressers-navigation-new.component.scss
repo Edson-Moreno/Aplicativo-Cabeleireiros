@@ -1,0 +1,252 @@
+.navbar {
+  position: relative;
+  background-color: #1e293b;
+  color: #cbd5e1;
+  padding: 0.5rem 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #334155;
+  z-index: 1000;
+}
+
+.nav-container {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  position: relative;
+}
+
+.nav-toggle {
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  width: 24px;
+  height: 24px;
+  margin-right: 1rem;
+}
+
+.nav-toggle span {
+  display: block;
+  height: 3px;
+  background-color: #cbd5e1;
+  border-radius: 2px;
+}
+
+.sidebar-menu-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  background-color: #1e293b;
+  border: 1px solid #334155;
+  border-top: none;
+  width: 200px;
+  box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+  display: flex;
+  flex-direction: column;
+  z-index: 1100;
+}
+
+.sidebar-item {
+  display: flex;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  color: #cbd5e1;
+  text-decoration: none;
+  border-bottom: 1px solid #334155;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.sidebar-item i {
+  margin-right: 0.75rem;
+  width: 20px;
+  text-align: center;
+}
+
+.sidebar-item:hover,
+.sidebar-item.active {
+  background-color: #3b82f6;
+  color: white;
+}
+
+.nav-brand {
+  display: flex;
+  align-items: center;
+  color: #cbd5e1;
+  text-decoration: none;
+}
+
+.nav-logo {
+  font-size: 1.5rem;
+  margin-right: 0.5rem;
+}
+
+.nav-title {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.nav-subtitle {
+  margin: 0;
+  font-size: 0.75rem;
+  color: #94a3b8;
+}
+
+.nav-tools {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+}
+
+.notification-container,
+.message-container,
+.settings-container {
+  position: relative;
+  margin-left: 1rem;
+}
+
+.notification-btn,
+.message-btn,
+.settings-btn {
+  background: none;
+  border: none;
+  color: #cbd5e1;
+  cursor: pointer;
+  font-size: 1.25rem;
+  position: relative;
+}
+
+.notification-badge,
+.message-badge {
+  position: absolute;
+  top: -5px;
+  right: -8px;
+  background-color: #ef4444;
+  color: white;
+  border-radius: 50%;
+  padding: 2px 6px;
+  font-size: 0.75rem;
+}
+
+.notifications-dropdown,
+.messages-dropdown,
+.settings-modal {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  background-color: #1e293b;
+  border: 1px solid #334155;
+  box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+  z-index: 1200;
+  min-width: 250px;
+}
+
+.settings-modal-content {
+  padding: 1rem;
+  color: #cbd5e1;
+}
+
+.settings-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.close-btn {
+  background: none;
+  border: none;
+  color: #cbd5e1;
+  cursor: pointer;
+  font-size: 1.25rem;
+}
+
+.settings-options {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 1rem;
+}
+
+.settings-option {
+  background: none;
+  border: none;
+  color: #cbd5e1;
+  text-align: left;
+  padding: 0.5rem 0;
+  cursor: pointer;
+  font-size: 1rem;
+  display: flex;
+  align-items: center;
+}
+
+.settings-option i {
+  margin-right: 0.5rem;
+}
+
+.settings-group {
+  margin-bottom: 1rem;
+}
+
+.settings-group label {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+.settings-group input[type="checkbox"],
+.settings-group select,
+.settings-group input[type="color"] {
+  margin-right: 0.5rem;
+}
+
+.radio-group {
+  display: flex;
+  gap: 1rem;
+}
+
+.save-btn {
+  background-color: #3b82f6;
+  border: none;
+  color: white;
+  padding: 0.5rem 1rem;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.nav-menu {
+  display: none; /* Hidden as per current design */
+}
+
+.nav-user {
+  display: flex;
+  align-items: center;
+  margin-left: 1rem;
+}
+
+.user-avatar {
+  background-color: #3b82f6;
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  color: white;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-weight: bold;
+  margin-right: 0.5rem;
+}
+
+.user-info {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.875rem;
+}
+
+.user-name {
+  font-weight: 600;
+}
+
+.user-role {
+  font-size: 0.75rem;
+  color: #94a3b8;
+}

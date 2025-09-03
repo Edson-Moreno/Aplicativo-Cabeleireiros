@@ -1,0 +1,190 @@
+<div class="admin-dashboard">
+  <header class="dashboard-header">
+    <h1>{{ title }}</h1>
+    <p>Bem-vindo ao painel de controle administrativo</p>
+  </header>
+
+  <!-- Métricas Principais -->
+  <div class="metrics-grid">
+    <div class="metric-card">
+      <div class="metric-icon">💰</div>
+      <div class="metric-content">
+        <h3>Receita Hoje</h3>
+<span class="metric-value">CVE {{ earningsData.today }}</span>
+        <span class="metric-change">+12% desde ontem</span>
+      </div>
+    </div>
+
+    <div class="metric-card">
+      <div class="metric-icon">📊</div>
+      <div class="metric-content">
+        <h3>Total de Agendamentos</h3>
+        <span class="metric-value">{{ appointmentsData.total }}</span>
+        <span class="metric-change">{{ appointmentsData.completed }} concluídos</span>
+      </div>
+    </div>
+
+    <div class="metric-card">
+      <div class="metric-icon">👥</div>
+      <div class="metric-content">
+        <h3>Cabeleireiros Ativos</h3>
+        <span class="metric-value">{{ hairdressersData.length }}</span>
+        <span class="metric-change">4 online agora</span>
+      </div>
+    </div>
+
+    <div class="metric-card">
+      <div class="metric-icon">⏰</div>
+      <div class="metric-content">
+        <h3>Pendentes</h3>
+        <span class="metric-value">{{ appointmentsData.pending }}</span>
+        <span class="metric-change">Precisam de atenção</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Gráficos e Estatísticas -->
+  <div class="charts-section">
+    <div class="chart-card">
+      <h3>Desempenho dos Cabeleireiros</h3>
+      <div class="performance-chart">
+        <div class="chart-bars">
+<div *ngFor="let hairdresser of hairdressersData" class="chart-bar">
+  <div class="bar-label">{{ hairdresser.name }}</div>
+  <div class="bar-container">
+    <div class="bar completed" [style.width.%]="(hairdresser.completed / 25) * 100">
+      <span class="bar-value">{{ hairdresser.completed }}</span>
+    </div>
+    <div class="bar pending" [style.width.%]="(hairdresser.pending / 25) * 100">
+      <span class="bar-value">{{ hairdresser.pending }}</span>
+    </div>
+  </div>
+  <div class="bar-total">CVE {{ hairdresser.totalEarnings }}</div>
+</div>
+        </div>
+        <div class="chart-legend">
+          <div class="legend-item">
+            <span class="legend-color completed"></span>
+            <span>Concluídos</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-color pending"></span>
+            <span>Pendentes</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <h3>Status dos Agendamentos</h3>
+      <div class="pie-chart">
+        <div class="pie-slice completed" [style.--percentage]="(appointmentsData.completed / appointmentsData.total) * 100">
+          <span class="slice-value">{{ appointmentsData.completed }}</span>
+        </div>
+        <div class="pie-slice pending" [style.--percentage]="(appointmentsData.pending / appointmentsData.total) * 100">
+          <span class="slice-value">{{ appointmentsData.pending }}</span>
+        </div>
+        <div class="pie-slice cancelled" [style.--percentage]="(appointmentsData.cancelled / appointmentsData.total) * 100">
+          <span class="slice-value">{{ appointmentsData.cancelled }}</span>
+        </div>
+        <div class="pie-center">
+          <span class="total-value">{{ appointmentsData.total }}</span>
+          <span>Total</span>
+        </div>
+      </div>
+      <div class="pie-legend">
+        <div class="legend-item">
+          <span class="legend-color completed"></span>
+          <span>Concluídos ({{ appointmentsData.completed }})</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-color pending"></span>
+          <span>Pendentes ({{ appointmentsData.pending }})</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-color cancelled"></span>
+          <span>Cancelados ({{ appointmentsData.cancelled }})</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lista de Cabeleireiros -->
+  <div class="hairdressers-section">
+<div class="section-header">
+  <h2>Cabeleireiros Registrados</h2>
+</div>
+    
+    <div class="hairdressers-grid">
+      <div *ngFor="let hairdresser of hairdressersData" class="hairdresser-card">
+        <div class="hairdresser-avatar">
+          {{ hairdresser.name.charAt(0) }}
+        </div>
+        <div class="hairdresser-info">
+          <h4>{{ hairdresser.name }}</h4>
+          <div class="stats">
+            <span>✅ {{ hairdresser.completed }} concluídos</span>
+            <span>⏳ {{ hairdresser.pending }} pendentes</span>
+<span>💰 CVE {{ hairdresser.totalEarnings }}</span>
+          </div>
+        </div>
+        <div class="hairdresser-actions">
+          <button (click)="viewHairdresserDetails(hairdresser)" class="btn-info">
+            Detalhes
+          </button>
+          <button (click)="editHairdresser(hairdresser)" class="btn-warning">
+            Editar
+          </button>
+          <button (click)="deleteHairdresser(hairdresser)" class="btn-danger">
+            Excluir
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Relatórios Rápidos -->
+  <div class="reports-section">
+    <h2>Relatórios Rápidos</h2>
+    <div class="reports-grid">
+      <button (click)="generateDailyReport()" class="report-card">
+        <span class="report-icon">📅</span>
+        <span>Relatório Diário</span>
+<small>CVE {{ earningsData.today }}</small>
+      </button>
+      
+      <button (click)="generateWeeklyReport()" class="report-card">
+        <span class="report-icon">📆</span>
+        <span>Relatório Semanal</span>
+<small>CVE {{ earningsData.week }}</small>
+      </button>
+      
+      <button (click)="generateMonthlyReport()" class="report-card">
+        <span class="report-icon">📊</span>
+        <span>Relatório Mensal</span>
+<small>CVE {{ earningsData.month }}</small>
+      </button>
+    </div>
+  </div>
+
+  <!-- Ações Rápidas -->
+  <div class="quick-actions">
+    <h2>Ações Rápidas</h2>
+    <div class="actions-grid">
+      <button (click)="viewAllAppointments()" class="action-btn">
+        <span class="action-icon">👁️</span>
+        Ver Todas Marcações
+      </button>
+      
+      <button (click)="viewPendingAppointments()" class="action-btn">
+        <span class="action-icon">⏰</span>
+        Marcações Pendentes
+      </button>
+      
+      <button (click)="changeInterfaceColor()" class="action-btn">
+        <span class="action-icon">🎨</span>
+        Personalizar Cores
+      </button>
+    </div>
+  </div>
+</div>

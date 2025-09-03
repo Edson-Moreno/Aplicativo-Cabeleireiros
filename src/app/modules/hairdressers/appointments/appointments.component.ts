@@ -1,0 +1,1253 @@
+import { Component, OnInit } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { CommonModule } from '@angular/common';
+import { DataService } from '../../../shared/data.service';
+
+@Component({
+  selector: 'app-hairdressers-appointments',
+  standalone: true,
+  imports: [FormsModule, CommonModule],
+  template: `
+    <section class="appointments">
+      <h2>Centro de Agendamentos Profissional</h2>
+
+      <!-- Header com Data e Hora -->
+      <fieldset class="date-time-header">
+        <legend>
+          <i class="fas fa-calendar-alt"></i>
+          Informações do Dia
+        </legend>
+        <div class="date-time-content">
+          <div class="date-info">
+            <i class="fas fa-calendar-day"></i>
+            <span>{{ getCurrentDate() }}</span>
+          </div>
+          <div class="time-info">
+            <i class="fas fa-clock"></i>
+            <span>{{ getCurrentTime() }}</span>
+          </div>
+        </div>
+      </fieldset>
+
+      <!-- KPIs Rápidos -->
+      <fieldset class="kpi-section">
+        <legend>
+          <i class="fas fa-chart-line"></i>
+          Métricas Rápidas
+        </legend>
+        <p class="description">Acompanhe o desempenho dos seus agendamentos hoje.</p>
+
+        <div class="kpi-grid">
+          <div class="kpi-card primary">
+            <div class="kpi-icon">
+              <i class="fas fa-calendar-check"></i>
+            </div>
+            <div class="kpi-content">
+              <h3>{{ getTotalAppointments() }}</h3>
+              <p>Total de Agendamentos</p>
+              <span class="kpi-trend">Hoje</span>
+            </div>
+          </div>
+
+          <div class="kpi-card success">
+            <div class="kpi-icon">
+              <i class="fas fa-check-circle"></i>
+            </div>
+            <div class="kpi-content">
+              <h3>{{ getCompletedToday() }}</h3>
+              <p>Concluídos Hoje</p>
+              <span class="kpi-trend">Completados</span>
+            </div>
+          </div>
+
+          <div class="kpi-card warning">
+            <div class="kpi-icon">
+              <i class="fas fa-clock"></i>
+            </div>
+            <div class="kpi-content">
+              <h3>{{ getPendingAppointments() }}</h3>
+              <p>Agendamentos Pendentes</p>
+              <span class="kpi-trend">Aguardando</span>
+            </div>
+          </div>
+
+          <div class="kpi-card revenue">
+            <div class="kpi-icon">
+              <i class="fas fa-dollar-sign"></i>
+            </div>
+            <div class="kpi-content">
+              <h3>CVE {{ getTodayRevenue() }}</h3>
+              <p>Receita Estimada Hoje</p>
+              <span class="kpi-trend">Projetado</span>
+            </div>
+          </div>
+        </div>
+      </fieldset>
+
+      <!-- Filtros Avançados -->
+      <fieldset class="filters-section">
+        <legend>
+          <i class="fas fa-filter"></i>
+          Filtros Avançados
+        </legend>
+        <p class="description">Filtre seus agendamentos por diferentes critérios para uma gestão mais eficiente.</p>
+
+        <div class="filters-grid">
+          <div class="filter-group">
+            <label>Status:</label>
+            <select [(ngModel)]="statusFilter" (change)="filterAppointments()" class="filter-select">
+              <option value="all">Todos os Status</option>
+              <option value="pending">Pendentes</option>
+              <option value="confirmed">Confirmados</option>
+              <option value="completed">Concluídos</option>
+              <option value="cancelled">Cancelados</option>
+              <option value="no-show">Cliente não apareceu</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label>Período:</label>
+            <select [(ngModel)]="dateFilter" (change)="onDateFilterChange()" class="filter-select">
+              <option value="all">Todas as datas</option>
+              <option value="today">Hoje</option>
+              <option value="tomorrow">Amanhã</option>
+              <option value="week">Próxima semana</option>
+              <option value="month">Este mês</option>
+              <option value="custom">Data específica</option>
+            </select>
+          </div>
+
+          <div class="filter-group" *ngIf="dateFilter === 'custom'">
+            <label>Data específica:</label>
+            <input type="date" [(ngModel)]="customDate" (change)="filterAppointments()" class="filter-input">
+          </div>
+
+          <div class="filter-group">
+            <label>Serviço:</label>
+            <select [(ngModel)]="serviceFilter" (change)="filterAppointments()" class="filter-select">
+              <option value="all">Todos os serviços</option>
+              <option *ngFor="let hairstyle of getAvailableServices()" [value]="hairstyle.name">
+                {{ hairstyle.name }}
+              </option>
+            </select>
+          </div>
+        </div>
+      </fieldset>
+
+      <!-- Lista de Agendamentos -->
+      <fieldset class="appointments-section">
+        <legend>
+          <i class="fas fa-list"></i>
+          Agendamentos
+        </legend>
+        <p class="description">Gerencie todos os seus agendamentos de forma organizada.</p>
+
+        <div class="section-header">
+          <span class="results-count">{{ filteredAppointments.length }} agendamento(s) encontrado(s)</span>
+          <button class="btn-primary" (click)="createNewAppointment()">
+            <i class="fas fa-plus"></i>
+            Novo Agendamento
+          </button>
+        </div>
+
+        <div *ngIf="filteredAppointments.length === 0" class="empty-state">
+          <div class="empty-state-content">
+            <i class="fas fa-calendar-times"></i>
+            <h4>Nenhum agendamento encontrado</h4>
+            <p>{{ getEmptyStateMessage() }}</p>
+          </div>
+        </div>
+
+        <div *ngIf="filteredAppointments.length > 0" class="appointments-grid">
+          <div *ngFor="let appointment of filteredAppointments; let i = index"
+               class="appointment-card"
+               [class]="appointment.status">
+            <div class="appointment-header">
+              <div class="client-info">
+                <h4>{{ appointment.clientName }}</h4>
+                <span class="appointment-date">{{ formatDate(appointment.date) }}</span>
+              </div>
+              <div class="status-badge" [class]="appointment.status">
+                <i class="fas" [class]="getStatusIcon(appointment.status)"></i>
+                {{ getStatusText(appointment.status) }}
+              </div>
+            </div>
+
+            <div class="appointment-content">
+              <div class="service-info">
+                <div class="service-name">
+                  <i class="fas fa-cut"></i>
+                  {{ appointment.service }}
+                </div>
+                <div class="service-time">
+                  <i class="fas fa-clock"></i>
+                  {{ appointment.time }} - {{ getEndTime(appointment) }}
+                  <span class="duration">({{ getServiceDuration(appointment) }}min)</span>
+                </div>
+              </div>
+
+              <div class="appointment-details">
+                <div class="detail-item" *ngIf="appointment.price">
+                  <i class="fas fa-dollar-sign"></i>
+                  <span>CVE {{ appointment.price }}</span>
+                </div>
+                <div class="detail-item">
+                  <i class="fas fa-phone"></i>
+                  <span>{{ getClientPhone(appointment) || 'Telefone não informado' }}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="appointment-actions">
+              <button *ngIf="appointment.status === 'pending'"
+                     (click)="updateStatus(i, 'confirmed')"
+                     class="btn-action btn-confirm"
+                     title="Confirmar agendamento">
+                <i class="fas fa-check"></i>
+                Confirmar
+              </button>
+
+              <button *ngIf="appointment.status === 'confirmed'"
+                     (click)="updateStatus(i, 'completed')"
+                     class="btn-action btn-complete"
+                     title="Marcar como concluído">
+                <i class="fas fa-check-double"></i>
+                Concluir
+              </button>
+
+              <button *ngIf="appointment.status === 'confirmed'"
+                     (click)="updateStatus(i, 'no-show')"
+                     class="btn-action btn-no-show"
+                     title="Cliente não apareceu">
+                <i class="fas fa-user-times"></i>
+                Não Apareceu
+              </button>
+
+              <button *ngIf="canCancel(appointment)"
+                     (click)="updateStatus(i, 'cancelled')"
+                     class="btn-action btn-cancel"
+                     title="Cancelar agendamento">
+                <i class="fas fa-times"></i>
+                Cancelar
+              </button>
+
+              <button (click)="editAppointment(i)"
+                     class="btn-action btn-edit"
+                     title="Editar agendamento">
+                <i class="fas fa-edit"></i>
+                Editar
+              </button>
+
+              <button (click)="deleteAppointment(i)"
+                     class="btn-action btn-delete"
+                     title="Excluir agendamento">
+                <i class="fas fa-trash"></i>
+                Excluir
+              </button>
+            </div>
+          </div>
+        </div>
+      </fieldset>
+
+      <!-- Modal de Edição/Criação -->
+      <div *ngIf="showModal" class="modal-overlay">
+        <div class="modal">
+          <div class="modal-header">
+            <h3>
+              <i class="fas" [class]="isEditing ? 'fa-edit' : 'fa-plus'"></i>
+              {{ isEditing ? 'Editar Agendamento' : 'Novo Agendamento' }}
+            </h3>
+            <button type="button" (click)="closeModal()" class="btn-close" title="Fechar">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+
+          <form (ngSubmit)="saveAppointment()" #appointmentForm="ngForm">
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="clientName">Nome do Cliente:</label>
+                <input type="text" id="clientName" name="clientName" [(ngModel)]="appointmentFormData.clientName" required>
+              </div>
+
+              <div class="form-group">
+                <label for="clientPhone">Telefone do Cliente:</label>
+                <input type="tel" id="clientPhone" name="clientPhone" [(ngModel)]="appointmentFormData.clientPhone" placeholder="(XXX) XXX-XXXX">
+              </div>
+
+              <div class="form-group">
+                <label for="service">Serviço:</label>
+                <select id="service" name="service" [(ngModel)]="appointmentFormData.service" required>
+                  <option value="">Selecione um serviço</option>
+                  <option *ngFor="let hairstyle of getAvailableServices()" [value]="hairstyle.name">
+                    {{ hairstyle.name }} - CVE {{ hairstyle.price }}
+                  </option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="date">Data:</label>
+                <input type="date" id="date" name="date" [(ngModel)]="appointmentFormData.date" required [min]="getMinDate()">
+              </div>
+
+              <div class="form-group">
+                <label for="time">Hora:</label>
+                <input type="time" id="time" name="time" [(ngModel)]="appointmentFormData.time" required>
+              </div>
+
+              <div class="form-group">
+                <label for="price">Preço (CVE):</label>
+                <input type="number" id="price" name="price" [(ngModel)]="appointmentFormData.price" min="0" step="0.01">
+              </div>
+            </div>
+
+            <div class="form-group" *ngIf="isEditing">
+              <label for="status">Status:</label>
+              <select id="status" name="status" [(ngModel)]="appointmentFormData.status">
+                <option value="pending">Pendente</option>
+                <option value="confirmed">Confirmado</option>
+                <option value="completed">Concluído</option>
+                <option value="cancelled">Cancelado</option>
+                <option value="no-show">Cliente não apareceu</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="notes">Observações:</label>
+              <textarea id="notes" name="notes" [(ngModel)]="appointmentFormData.notes" rows="3" placeholder="Observações adicionais..."></textarea>
+            </div>
+
+            <div class="modal-actions">
+              <button type="submit" [disabled]="!appointmentForm.valid" class="btn-primary">
+                <i class="fas fa-save"></i>
+                {{ isEditing ? 'Salvar Alterações' : 'Criar Agendamento' }}
+              </button>
+              <button type="button" (click)="closeModal()" class="btn-secondary">
+                <i class="fas fa-times"></i>
+                Cancelar
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+  `,
+  styles: [`
+    .appointments {
+      padding: 2rem;
+      background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+      min-height: 100vh;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    .appointments h2 {
+      text-align: center;
+      font-size: 2.5rem;
+      font-weight: 700;
+      color: #1e40af;
+      margin-bottom: 2rem;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    /* Fieldsets */
+    fieldset {
+      background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+      border: 2px solid #e5e7eb;
+      border-radius: 16px;
+      padding: 2rem;
+      margin-bottom: 2rem;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+      transition: all 0.3s ease;
+    }
+
+    fieldset:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+    }
+
+    legend {
+      background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+      color: white;
+      padding: 0.75rem 1.5rem;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 1.1rem;
+      border: none;
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    legend i {
+      font-size: 1.2rem;
+    }
+
+    .description {
+      color: #6b7280;
+      font-size: 0.95rem;
+      margin-bottom: 1.5rem;
+      font-style: italic;
+    }
+
+    /* Date Time Header */
+    .date-time-header {
+      background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+      border-color: #3b82f6;
+    }
+
+    .date-time-content {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    .date-info, .time-info {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 1rem;
+      background: rgba(255, 255, 255, 0.8);
+      border-radius: 12px;
+      border: 1px solid #e5e7eb;
+      color: #1e40af;
+      font-weight: 600;
+      font-size: 1.1rem;
+    }
+
+    .date-info i, .time-info i {
+      color: #3b82f6;
+      font-size: 1.5rem;
+      background: linear-gradient(135deg, #e0e7ff 0%, #c7d2fe 100%);
+      padding: 0.5rem;
+      border-radius: 8px;
+    }
+
+    /* KPI Section */
+    .kpi-section {
+      border-color: #10b981;
+    }
+
+    .kpi-section legend {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 1.5rem;
+      margin-top: 1rem;
+    }
+
+    .kpi-card {
+      background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+      border: 2px solid #e5e7eb;
+      border-radius: 16px;
+      padding: 1.5rem;
+      text-align: center;
+      transition: all 0.3s ease;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    }
+
+    .kpi-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+    }
+
+    .kpi-card.primary {
+      border-color: #3b82f6;
+    }
+
+    .kpi-card.primary:hover {
+      border-color: #1d4ed8;
+    }
+
+    .kpi-card.success {
+      border-color: #10b981;
+    }
+
+    .kpi-card.success:hover {
+      border-color: #059669;
+    }
+
+    .kpi-card.warning {
+      border-color: #f59e0b;
+    }
+
+    .kpi-card.warning:hover {
+      border-color: #d97706;
+    }
+
+    .kpi-card.revenue {
+      border-color: #8b5cf6;
+    }
+
+    .kpi-card.revenue:hover {
+      border-color: #7c3aed;
+    }
+
+    .kpi-icon {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 1rem;
+      font-size: 1.5rem;
+    }
+
+    .kpi-card.primary .kpi-icon {
+      background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+      color: #3b82f6;
+    }
+
+    .kpi-card.success .kpi-icon {
+      background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+      color: #10b981;
+    }
+
+    .kpi-card.warning .kpi-icon {
+      background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+      color: #f59e0b;
+    }
+
+    .kpi-card.revenue .kpi-icon {
+      background: linear-gradient(135deg, #e9d5ff 0%, #d8b4fe 100%);
+      color: #8b5cf6;
+    }
+
+    .kpi-content h3 {
+      font-size: 2rem;
+      font-weight: 700;
+      margin: 0 0 0.5rem 0;
+      color: #1e40af;
+    }
+
+    .kpi-content p {
+      font-size: 0.9rem;
+      color: #6b7280;
+      margin: 0 0 0.5rem 0;
+      font-weight: 600;
+    }
+
+    .kpi-trend {
+      font-size: 0.8rem;
+      color: #9ca3af;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    /* Filters Section */
+    .filters-section {
+      border-color: #f59e0b;
+    }
+
+    .filters-section legend {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
+    }
+
+    .filters-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .filter-group label {
+      font-weight: 600;
+      color: #374151;
+      margin-bottom: 0.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .filter-group label::before {
+      content: '';
+      width: 4px;
+      height: 16px;
+      background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+      border-radius: 2px;
+    }
+
+    .filter-select, .filter-input {
+      padding: 0.875rem 1rem;
+      border: 2px solid #e5e7eb;
+      border-radius: 12px;
+      font-size: 1rem;
+      transition: all 0.3s ease;
+      background: white;
+    }
+
+    .filter-select:focus, .filter-input:focus {
+      outline: none;
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+
+    /* Appointments Section */
+    .appointments-section {
+      border-color: #8b5cf6;
+    }
+
+    .appointments-section legend {
+      background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+      box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+      padding-bottom: 1rem;
+      border-bottom: 2px solid #e5e7eb;
+    }
+
+    .results-count {
+      background: linear-gradient(135deg, #e0e7ff 0%, #c7d2fe 100%);
+      color: #1e40af;
+      padding: 0.5rem 1rem;
+      border-radius: 20px;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 3rem 2rem;
+    }
+
+    .empty-state-content i {
+      font-size: 4rem;
+      color: #d1d5db;
+      margin-bottom: 1rem;
+      display: block;
+    }
+
+    .empty-state-content h4 {
+      color: #6b7280;
+      margin-bottom: 0.5rem;
+      font-size: 1.25rem;
+    }
+
+    .empty-state-content p {
+      color: #9ca3af;
+      font-size: 0.95rem;
+    }
+
+    .appointments-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .appointment-card {
+      background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+      border: 2px solid #e5e7eb;
+      border-radius: 16px;
+      padding: 1.5rem;
+      transition: all 0.3s ease;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .appointment-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+      border-color: #3b82f6;
+    }
+
+    .appointment-card.pending {
+      border-left: 4px solid #f59e0b;
+    }
+
+    .appointment-card.confirmed {
+      border-left: 4px solid #3b82f6;
+    }
+
+    .appointment-card.completed {
+      border-left: 4px solid #10b981;
+    }
+
+    .appointment-card.cancelled {
+      border-left: 4px solid #ef4444;
+    }
+
+    /* Modal Styles */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+
+    .modal {
+      background: white;
+      border-radius: 16px;
+      padding: 2rem;
+      max-width: 600px;
+      width: 90%;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2rem;
+      padding-bottom: 1rem;
+      border-bottom: 2px solid #e5e7eb;
+    }
+
+    .modal-header h3 {
+      margin: 0;
+      color: #1e40af;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .btn-close {
+      background: none;
+      border: none;
+      font-size: 1.5rem;
+      color: #6b7280;
+      cursor: pointer;
+      padding: 0.5rem;
+      border-radius: 8px;
+      transition: all 0.3s ease;
+    }
+
+    .btn-close:hover {
+      background: #f3f4f6;
+      color: #ef4444;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .form-group label {
+      font-weight: 600;
+      color: #374151;
+      margin-bottom: 0.5rem;
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      padding: 0.875rem 1rem;
+      border: 2px solid #e5e7eb;
+      border-radius: 12px;
+      font-size: 1rem;
+      transition: all 0.3s ease;
+      background: white;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+      outline: none;
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 1rem;
+      justify-content: flex-end;
+      margin-top: 2rem;
+      padding-top: 1rem;
+      border-top: 2px solid #e5e7eb;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+      color: white;
+      border: none;
+      padding: 0.875rem 1.5rem;
+      border-radius: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(59, 130, 246, 0.3);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-secondary {
+      background: white;
+      color: #6b7280;
+      border: 2px solid #e5e7eb;
+      padding: 0.875rem 1.5rem;
+      border-radius: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .btn-secondary:hover {
+      background: #f9fafb;
+      border-color: #d1d5db;
+    }
+
+    .btn-action {
+      background: none;
+      border: 2px solid transparent;
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      margin: 0.25rem;
+    }
+
+    .btn-confirm {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: white;
+    }
+
+    .btn-confirm:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+    }
+
+    .btn-complete {
+      background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+      color: white;
+    }
+
+    .btn-complete:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+    }
+
+    .btn-no-show {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      color: white;
+    }
+
+    .btn-no-show:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
+    }
+
+    .btn-cancel {
+      background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+      color: white;
+    }
+
+    .btn-cancel:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+    }
+
+    .btn-edit {
+      background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+      color: white;
+    }
+
+    .btn-edit:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
+    }
+
+    .btn-delete {
+      background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+      color: white;
+    }
+
+    .btn-delete:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+    }
+
+    /* Responsive Design */
+    @media (max-width: 768px) {
+      .appointments {
+        padding: 1rem;
+      }
+
+      .appointments h2 {
+        font-size: 2rem;
+      }
+
+      fieldset {
+        padding: 1.5rem;
+      }
+
+      .kpi-grid,
+      .filters-grid,
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .section-header {
+        flex-direction: column;
+        gap: 1rem;
+        align-items: stretch;
+      }
+
+      .modal {
+        width: 95%;
+        padding: 1.5rem;
+      }
+
+      .modal-actions {
+        flex-direction: column;
+      }
+
+      .btn-primary,
+      .btn-secondary {
+        width: 100%;
+        justify-content: center;
+      }
+    }
+  `]
+})
+export class HairdressersAppointmentsComponent implements OnInit {
+  appointments: any[] = [];
+  filteredAppointments: any[] = [];
+  statusFilter = 'all';
+  dateFilter = 'all';
+  customDate = '';
+  serviceFilter = 'all';
+  hairstylesMap: Map<string, any> = new Map();
+
+  // Modal properties
+  showModal = false;
+  isEditing = false;
+  editingIndex: number | null = null;
+
+  // Calendar view properties
+  currentCalendarDate = new Date();
+  selectedDate: string | null = null;
+  calendarDays: any[] = [];
+
+  // Form data for modal
+  appointmentFormData = {
+    clientName: '',
+    clientPhone: '',
+    service: '',
+    date: '',
+    time: '',
+    price: 0,
+    status: 'pending',
+    notes: ''
+  };
+
+  constructor(private dataService: DataService) {}
+
+  ngOnInit() {
+    this.appointments = this.dataService.getAppointments();
+    this.filteredAppointments = [...this.appointments];
+    const hairstyles = this.dataService.getHairstyles();
+    hairstyles.forEach(h => this.hairstylesMap.set(h.name, h));
+  }
+
+  onDateFilterChange() {
+    if (this.dateFilter === 'custom') {
+      this.filteredAppointments = [];
+    } else {
+      this.filterAppointments();
+    }
+  }
+
+  filterAppointments() {
+    let filteredByDate = [...this.appointments];
+
+    if (this.dateFilter !== 'all') {
+      // Usar data base de setembro de 2024 para manter consistência
+      const baseDate = new Date('2024-09-03');
+      const todayString = baseDate.toISOString().split('T')[0];
+
+      switch (this.dateFilter) {
+        case 'today':
+          filteredByDate = filteredByDate.filter(app => app.date === todayString);
+          break;
+        case 'tomorrow':
+          const tomorrow = new Date(baseDate);
+          tomorrow.setDate(baseDate.getDate() + 1);
+          const tomorrowString = tomorrow.toISOString().split('T')[0];
+          filteredByDate = filteredByDate.filter(app => app.date === tomorrowString);
+          break;
+        case 'week':
+          const nextWeek = new Date(baseDate);
+          nextWeek.setDate(baseDate.getDate() + 7);
+          filteredByDate = filteredByDate.filter(app => {
+            const appDate = new Date(app.date);
+            return appDate >= baseDate && appDate <= nextWeek;
+          });
+          break;
+        case 'custom':
+          if (this.customDate) {
+            filteredByDate = filteredByDate.filter(app => app.date === this.customDate);
+          }
+          break;
+      }
+    }
+
+    if (this.statusFilter === 'all' && this.serviceFilter === 'all') {
+      this.filteredAppointments = filteredByDate;
+    } else {
+      this.filteredAppointments = filteredByDate.filter(app => {
+        const statusMatch = this.statusFilter === 'all' || app.status === this.statusFilter;
+        const serviceMatch = this.serviceFilter === 'all' || app.service === this.serviceFilter;
+        return statusMatch && serviceMatch;
+      });
+    }
+  }
+
+  updateStatus(index: number, newStatus: string) {
+    this.dataService.updateAppointment(index, {
+      ...this.appointments[index],
+      status: newStatus
+    });
+    this.appointments = this.dataService.getAppointments();
+    this.filterAppointments();
+  }
+
+  editAppointment(index: number) {
+    this.editingIndex = index;
+    this.isEditing = true;
+    this.appointmentFormData = { ...this.appointments[index] };
+    this.showModal = true;
+  }
+
+  createNewAppointment() {
+    this.isEditing = false;
+    this.appointmentFormData = {
+      clientName: '',
+      clientPhone: '',
+      service: '',
+      date: '',
+      time: '',
+      price: 0,
+      status: 'pending',
+      notes: ''
+    };
+    this.showModal = true;
+  }
+
+  saveAppointment() {
+    if (this.isEditing && this.editingIndex !== null) {
+      this.dataService.updateAppointment(this.editingIndex, this.appointmentFormData);
+    } else {
+      this.dataService.addAppointment(this.appointmentFormData);
+    }
+    this.appointments = this.dataService.getAppointments();
+    this.filterAppointments();
+    this.closeModal();
+  }
+
+  closeModal() {
+    this.showModal = false;
+    this.isEditing = false;
+    this.editingIndex = null;
+  }
+
+  deleteAppointment(index: number) {
+    if (confirm('Tem certeza que deseja excluir este agendamento?')) {
+      this.dataService.deleteAppointment(index);
+      this.appointments = this.dataService.getAppointments();
+      this.filterAppointments();
+    }
+  }
+
+  getEndTime(appointment: any): string {
+    const start = appointment.time;
+    if (!start) return '';
+
+    let duration = 0;
+    const serviceName = appointment.service.toLowerCase();
+
+    for (const [hairstyleName, hairstyleData] of this.hairstylesMap.entries()) {
+      if (serviceName.includes(hairstyleName.toLowerCase()) ||
+          hairstyleName.toLowerCase().includes(serviceName)) {
+        duration = hairstyleData.duration;
+        break;
+      }
+    }
+
+    if (duration === 0) {
+      if (serviceName.includes('corte') && serviceName.includes('escova')) {
+        duration = 90;
+      } else if (serviceName.includes('barba')) {
+        duration = 30;
+      } else if (serviceName.includes('trança')) {
+        duration = 120;
+      } else if (serviceName.includes('corte')) {
+        duration = 45;
+      } else if (serviceName.includes('escova')) {
+        duration = 60;
+      } else if (serviceName.includes('coloração')) {
+        duration = 90;
+      } else {
+        duration = 60;
+      }
+    }
+
+    const [hours, minutes] = start.split(':').map(Number);
+    const startDate = new Date(0,0,0,hours,minutes);
+    const endDate = new Date(startDate.getTime() + duration * 60000);
+    const endHours = endDate.getHours().toString().padStart(2, '0');
+    const endMinutes = endDate.getMinutes().toString().padStart(2, '0');
+    return endHours + ':' + endMinutes;
+  }
+
+  getStatusText(status: string): string {
+    const statusMap: {[key: string]: string} = {
+      'pending': 'Pendente',
+      'confirmed': 'Confirmado',
+      'completed': 'Concluído',
+      'cancelled': 'Cancelado',
+      'no-show': 'Cliente não apareceu'
+    };
+    return statusMap[status] || status;
+  }
+
+  // New methods to support the template
+
+  getCurrentDate(): string {
+    // Usar data base de setembro de 2024 para manter consistência com os dados mock
+    const baseDate = new Date('2024-09-03');
+    return baseDate.toLocaleDateString('pt-PT', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+  }
+
+  getCurrentTime(): string {
+    // Usar horário fixo para manter consistência
+    return '14:30';
+  }
+
+  getTotalAppointments(): number {
+    return this.appointments.length;
+  }
+
+  getCompletedToday(): number {
+    // Usar data base de setembro de 2024 para manter consistência
+    const todayString = '2024-09-03';
+    return this.appointments.filter(app => app.status === 'completed' && app.date === todayString).length;
+  }
+
+  getPendingAppointments(): number {
+    return this.appointments.filter(app => app.status === 'pending').length;
+  }
+
+  getTodayRevenue(): number {
+    // Usar data base de setembro de 2024 para manter consistência
+    const todayString = '2024-09-03';
+    return this.appointments
+      .filter(app => app.date === todayString && (app.status === 'completed' || app.status === 'confirmed'))
+      .reduce((sum, app) => sum + (app.price || 0), 0);
+  }
+
+  getAvailableServices(): any[] {
+    return Array.from(this.hairstylesMap.values());
+  }
+
+  exportAppointments() {
+    // Placeholder for export functionality
+    alert('Funcionalidade de exportação ainda não implementada.');
+  }
+
+  showCalendarView() {
+    // Placeholder for calendar view functionality
+    alert('Funcionalidade de vista calendário ainda não implementada.');
+  }
+
+  getEmptyStateMessage(): string {
+    if (this.statusFilter !== 'all' && this.dateFilter !== 'all') {
+      return 'Nenhum agendamento encontrado para o status "' + this.statusFilter + '" e período "' + this.dateFilter + '".';
+    } else if (this.statusFilter !== 'all') {
+      return 'Nenhum agendamento encontrado para o status "' + this.statusFilter + '".';
+    } else if (this.dateFilter !== 'all') {
+      return 'Nenhum agendamento encontrado para o período "' + this.dateFilter + '".';
+    }
+    return 'Nenhum agendamento disponível.';
+  }
+
+  formatDate(dateStr: string): string {
+    const date = new Date(dateStr);
+    return date.toLocaleDateString('pt-PT');
+  }
+
+  getStatusIcon(status: string): string {
+    const icons: {[key: string]: string} = {
+      'pending': 'fa-hourglass-start',
+      'confirmed': 'fa-check-circle',
+      'completed': 'fa-check-double',
+      'cancelled': 'fa-times-circle',
+      'no-show': 'fa-user-times'
+    };
+    return icons[status] || 'fa-question-circle';
+  }
+
+  getServiceDuration(appointment: any): number {
+    const serviceName = appointment.service.toLowerCase();
+    for (const [hairstyleName, hairstyleData] of this.hairstylesMap.entries()) {
+      if (serviceName.includes(hairstyleName.toLowerCase()) ||
+          hairstyleName.toLowerCase().includes(serviceName)) {
+        return hairstyleData.duration;
+      }
+    }
+    return 60; // default duration
+  }
+
+  getClientPhone(appointment: any): string | null {
+    return appointment.clientPhone || null;
+  }
+
+  canCancel(appointment: any): boolean {
+    return appointment.status !== 'cancelled' && appointment.status !== 'completed' && appointment.status !== 'no-show';
+  }
+
+  getMinDate(): string {
+    // Usar data base de setembro de 2024 para manter consistência
+    return '2024-09-03';
+  }
+}
