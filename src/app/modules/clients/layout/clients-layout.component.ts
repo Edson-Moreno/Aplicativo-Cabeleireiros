@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { DataService } from '../../../shared/data.service';
@@ -56,11 +56,11 @@ import { DataService } from '../../../shared/data.service';
                 </div>
               </div>
               <div class="menu-list">
-                <a routerLink="/clients/profile" class="menu-item">
+                <a routerLink="/clients/profile" class="menu-item" (click)="closeUserMenu()">
                   <i class="fas fa-user"></i>
                   Meu Perfil
                 </a>
-                <a routerLink="/clients/appointments" class="menu-item">
+                <a routerLink="/clients/my-appointments" class="menu-item" (click)="closeUserMenu()">
                   <i class="fas fa-calendar-check"></i>
                   Meus Agendamentos
                 </a>
@@ -158,7 +158,7 @@ import { DataService } from '../../../shared/data.service';
   `,
   styleUrls: ['./clients-layout.component.scss']
 })
-export class ClientsLayoutComponent implements OnInit {
+export class ClientsLayoutComponent implements OnInit, OnDestroy {
   salonName = 'Salão de Beleza';
   salonLogoUrl = 'https://images.unsplash.com/photo-1560472354-b33ff0c44a43?w=100&h=100&fit=crop';
   userName = 'Cliente User';
@@ -199,6 +199,26 @@ export class ClientsLayoutComponent implements OnInit {
         console.warn('Failed to load client profile from localStorage', e);
       }
     }
+
+    // Add global click listener to close dropdown when clicking outside
+    document.addEventListener('click', this.handleGlobalClick.bind(this));
+  }
+
+  ngOnDestroy() {
+    // Remove global click listener
+    document.removeEventListener('click', this.handleGlobalClick.bind(this));
+  }
+
+  private handleGlobalClick(event: Event) {
+    const target = event.target as HTMLElement;
+    const userMenu = document.querySelector('.user-menu-dropdown');
+    const userButton = document.querySelector('.nav-user');
+
+    // Close menu if clicked outside
+    if (this.showUserMenu && userMenu && userButton &&
+        !userMenu.contains(target) && !userButton.contains(target)) {
+      this.showUserMenu = false;
+    }
   }
 
   toggleSidebar(): void {
@@ -211,6 +231,10 @@ export class ClientsLayoutComponent implements OnInit {
 
   toggleUserMenu(): void {
     this.showUserMenu = !this.showUserMenu;
+  }
+
+  closeUserMenu(): void {
+    this.showUserMenu = false;
   }
 
   toggleTheme(event: Event): void {

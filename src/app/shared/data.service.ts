@@ -729,6 +729,14 @@ export class DataService {
       } catch {}
     }
 
+    // Load saved client profile
+    const cp = localStorage.getItem('clientProfile');
+    if (cp) {
+      try {
+        this.clientProfileSubject.next({ ...this.clientProfileSubject.value, ...JSON.parse(cp) });
+      } catch {}
+    }
+
     // Normalize sample appointments to current month (keep day-of-month, clamp if needed)
     this.normalizeAppointmentsToCurrentMonth();
 
