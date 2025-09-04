@@ -246,10 +246,10 @@ export class Profile implements OnInit {
   }
 
   loadProfileData() {
-    // Load from localStorage or service
-    const savedProfile = localStorage.getItem('clientProfile');
+    // Load from DataService
+    const savedProfile = this.dataService.getClientProfile();
     if (savedProfile) {
-      this.profileData = { ...this.profileData, ...JSON.parse(savedProfile) };
+      this.profileData = { ...this.profileData, ...savedProfile };
     }
 
     const savedPreferences = localStorage.getItem('clientPreferences');
@@ -315,7 +315,7 @@ export class Profile implements OnInit {
 
   savePersonalInfo() {
     if (this.isPersonalInfoValid()) {
-      localStorage.setItem('clientProfile', JSON.stringify(this.profileData));
+      this.dataService.updateClientProfile(this.profileData);
       alert('Informações pessoais salvas com sucesso!');
     }
   }
@@ -372,8 +372,13 @@ export class Profile implements OnInit {
   }
 
   savePreferences() {
-    localStorage.setItem('clientPreferences', JSON.stringify(this.preferences));
-    alert('Preferências salvas com sucesso!');
+    try {
+      localStorage.setItem('clientPreferences', JSON.stringify(this.preferences));
+      alert('Preferências salvas com sucesso!');
+    } catch (e) {
+      console.warn('Failed to save preferences', e);
+      alert('Erro ao salvar preferências. Tente novamente.');
+    }
   }
 
   // Statistics methods

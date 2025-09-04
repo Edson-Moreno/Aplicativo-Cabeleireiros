@@ -1129,6 +1129,18 @@ export class DataService {
   });
   userProfile$ = this.userProfileSubject.asObservable();
 
+  // Client profile (for client area)
+  private clientProfileSubject = new BehaviorSubject<any>({
+    name: 'Cliente User',
+    email: 'cliente@example.com',
+    phone: '',
+    photoUrl: '',
+    address: '',
+    birthdate: '',
+    gender: ''
+  });
+  clientProfile$ = this.clientProfileSubject.asObservable();
+
   // Métodos para sidebar
   toggleSidebar() {
     const current = this.sidebarVisibleSubject.value;
@@ -1684,6 +1696,23 @@ export class DataService {
     try {
       localStorage.setItem('userProfile', JSON.stringify(newValue));
     } catch {}
+  }
+
+  // Client Profile methods
+  getClientProfile() {
+    return this.clientProfileSubject.value;
+  }
+
+  updateClientProfile(profile: any) {
+    const newValue = { ...this.clientProfileSubject.value, ...profile };
+    this.clientProfileSubject.next(newValue);
+    try {
+      localStorage.setItem('clientProfile', JSON.stringify(newValue));
+    } catch {}
+  }
+
+  saveClientProfile(profile: any) {
+    this.updateClientProfile(profile);
   }
 
   // Configurações de relatórios

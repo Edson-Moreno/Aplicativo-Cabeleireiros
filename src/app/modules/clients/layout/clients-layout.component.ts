@@ -179,6 +179,26 @@ export class ClientsLayoutComponent implements OnInit {
     this.dataService.messages$.subscribe(messages => {
       this.unreadMessagesCount = messages.reduce((total, message) => total + message.unreadCount, 0);
     });
+
+    // Subscribe to client profile changes for synchronization
+    this.dataService.clientProfile$.subscribe(profile => {
+      if (profile) {
+        this.userName = profile.name || 'Cliente User';
+        this.userPhotoUrl = profile.photoUrl || 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop';
+      }
+    });
+
+    // Load initial profile data
+    const savedProfile = localStorage.getItem('clientProfile');
+    if (savedProfile) {
+      try {
+        const profile = JSON.parse(savedProfile);
+        this.userName = profile.name || 'Cliente User';
+        this.userPhotoUrl = profile.photoUrl || 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop';
+      } catch (e) {
+        console.warn('Failed to load client profile from localStorage', e);
+      }
+    }
   }
 
   toggleSidebar(): void {
