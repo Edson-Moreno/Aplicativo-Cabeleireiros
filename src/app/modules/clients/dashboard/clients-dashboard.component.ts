@@ -64,7 +64,7 @@ type FavoriteSet = Set<string>;
       </div>
 
       <!-- Estatísticas Rápidas -->
-      <fieldset class="stats-section">
+      <fieldset id="overview" class="stats-section">
         <legend>
           <i class="fas fa-chart-line"></i>
           Estatísticas Rápidas
@@ -144,6 +144,32 @@ type FavoriteSet = Set<string>;
             </div>
           </div>
 
+          <!-- Histórico de Atividades -->
+          <div id="history" class="welcome-section">
+            <div class="welcome-card">
+              <div class="welcome-content">
+                <h3><i class="fas fa-history"></i> Histórico de Atividades</h3>
+                <p>Acompanhe seu histórico de agendamentos e atividades no salão.</p>
+                <div class="history-list">
+                  <div class="history-item" *ngFor="let appointment of getMyAppointments() | slice:0:3">
+                    <div class="history-icon">
+                      <i class="fas fa-calendar-check"></i>
+                    </div>
+                    <div class="history-content">
+                      <strong>{{ appointment.service }}</strong>
+                      <small>{{ formatDate(appointment.date) }} às {{ appointment.time }}</small>
+                      <span class="status" [class]="appointment.status">{{ statusText(appointment.status) }}</span>
+                    </div>
+                  </div>
+                  <div *ngIf="getMyAppointments().length === 0" class="no-history">
+                    <i class="fas fa-calendar-times"></i>
+                    <p>Nenhum histórico encontrado</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <div class="overview-grid">
             <div class="overview-card">
               <h4><i class="fas fa-clock"></i> Próximo Agendamento</h4>
@@ -184,7 +210,7 @@ type FavoriteSet = Set<string>;
         </div>
 
         <!-- Aba de Cabeleireiros -->
-        <div *ngIf="activeTab === 'hairdressers'" class="tab-pane">
+        <div id="hairdressers" *ngIf="activeTab === 'hairdressers'" class="tab-pane">
           <fieldset class="requests-section">
             <legend>
               <i class="fas fa-user-tie"></i>
@@ -249,7 +275,7 @@ type FavoriteSet = Set<string>;
         </div>
 
         <!-- Aba de Serviços -->
-        <div *ngIf="activeTab === 'services'" class="tab-pane">
+        <div id="services" *ngIf="activeTab === 'services'" class="tab-pane">
           <fieldset class="requests-section">
             <legend>
               <i class="fas fa-cut"></i>
@@ -306,7 +332,7 @@ type FavoriteSet = Set<string>;
         </div>
 
         <!-- Aba de Agendamentos -->
-        <div *ngIf="activeTab === 'appointments'" class="tab-pane">
+        <div id="appointments" *ngIf="activeTab === 'appointments'" class="tab-pane">
           <fieldset class="requests-section">
             <legend>
               <i class="fas fa-calendar-check"></i>

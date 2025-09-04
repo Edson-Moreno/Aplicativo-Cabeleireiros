@@ -89,6 +89,65 @@ import { DataService } from '../../../shared/data.service';
       </div>
     </nav>
 
+    <!-- Mobile Sidebar Menu -->
+    <div class="mobile-sidebar" [class.active]="sidebarOpen">
+      <div class="sidebar-header">
+        <div class="sidebar-logo">
+          <i class="fas fa-cut"></i>
+          <span>{{ salonName }}</span>
+        </div>
+        <button class="sidebar-close" (click)="closeSidebar()">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+
+      <div class="sidebar-menu">
+        <a routerLink="/clients" routerLinkActive="active" class="sidebar-item" (click)="closeSidebar()">
+          <i class="fas fa-home"></i>
+          <span>Home</span>
+        </a>
+
+        <a routerLink="/clients" fragment="hairdressers" routerLinkActive="active" class="sidebar-item" (click)="closeSidebar()">
+          <i class="fas fa-user-tie"></i>
+          <span>Cabeleireiros</span>
+        </a>
+
+        <a routerLink="/clients" fragment="services" routerLinkActive="active" class="sidebar-item" (click)="closeSidebar()">
+          <i class="fas fa-cut"></i>
+          <span>Serviços</span>
+        </a>
+
+        <a routerLink="/clients/appointments" routerLinkActive="active" class="sidebar-item" (click)="closeSidebar()">
+          <i class="fas fa-calendar-check"></i>
+          <span>Agendamentos</span>
+        </a>
+
+        <a routerLink="/clients" fragment="history" routerLinkActive="active" class="sidebar-item" (click)="closeSidebar()">
+          <i class="fas fa-history"></i>
+          <span>Históricos</span>
+        </a>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="user-info-sidebar">
+          <div class="user-avatar-sidebar">
+            <span>{{ userName.charAt(0).toUpperCase() }}</span>
+          </div>
+          <div class="user-details">
+            <span class="user-name-sidebar">{{ userName }}</span>
+            <span class="user-role-sidebar">Cliente</span>
+          </div>
+        </div>
+        <button class="logout-btn" (click)="logout()">
+          <i class="fas fa-sign-out-alt"></i>
+          <span>Sair</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Sidebar Overlay -->
+    <div class="sidebar-overlay" [class.active]="sidebarOpen" (click)="closeSidebar()"></div>
+
     <div class="layout-container">
       <main class="main-content">
         <section class="content">
@@ -107,6 +166,7 @@ export class ClientsLayoutComponent implements OnInit {
   unreadCount = 0;
   unreadMessagesCount = 0;
   showUserMenu = false;
+  sidebarOpen = false;
 
   constructor(private dataService: DataService) {}
 
@@ -122,7 +182,11 @@ export class ClientsLayoutComponent implements OnInit {
   }
 
   toggleSidebar(): void {
-    this.dataService.toggleSidebar();
+    this.sidebarOpen = !this.sidebarOpen;
+  }
+
+  closeSidebar(): void {
+    this.sidebarOpen = false;
   }
 
   toggleUserMenu(): void {
