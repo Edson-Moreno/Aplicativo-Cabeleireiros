@@ -64,7 +64,7 @@ import { DataService } from '../../../shared/data.service';
                   <i class="fas fa-calendar-check"></i>
                   Meus Agendamentos
                 </a>
-                <a class="menu-item">
+                <a routerLink="/clients/settings" class="menu-item" (click)="closeUserMenu()">
                   <i class="fas fa-cog"></i>
                   Configurações
                 </a>
@@ -89,72 +89,85 @@ import { DataService } from '../../../shared/data.service';
       </div>
     </nav>
 
-    <!-- Mobile Sidebar Menu -->
-    <div class="mobile-sidebar" [class.active]="sidebarOpen">
-      <div class="sidebar-header">
-        <div class="sidebar-logo">
-          <i class="fas fa-cut"></i>
-          <span>{{ salonName }}</span>
-        </div>
-        <button class="sidebar-close" (click)="closeSidebar()">
-          <i class="fas fa-times"></i>
-        </button>
-      </div>
 
-      <div class="sidebar-menu">
-        <a routerLink="/clients" routerLinkActive="active" class="sidebar-item" (click)="closeSidebar()">
-          <i class="fas fa-home"></i>
-          <span>Home</span>
-        </a>
-
-        <a routerLink="/clients" fragment="hairdressers" routerLinkActive="active" class="sidebar-item" (click)="closeSidebar()">
-          <i class="fas fa-user-tie"></i>
-          <span>Cabeleireiros</span>
-        </a>
-
-        <a routerLink="/clients" fragment="services" routerLinkActive="active" class="sidebar-item" (click)="closeSidebar()">
-          <i class="fas fa-cut"></i>
-          <span>Serviços</span>
-        </a>
-
-        <a routerLink="/clients/appointments" routerLinkActive="active" class="sidebar-item" (click)="closeSidebar()">
-          <i class="fas fa-calendar-check"></i>
-          <span>Agendamentos</span>
-        </a>
-
-        <a routerLink="/clients" fragment="history" routerLinkActive="active" class="sidebar-item" (click)="closeSidebar()">
-          <i class="fas fa-history"></i>
-          <span>Históricos</span>
-        </a>
-      </div>
-
-      <div class="sidebar-footer">
-        <div class="user-info-sidebar">
-          <div class="user-avatar-sidebar">
-            <span>{{ userName.charAt(0).toUpperCase() }}</span>
+    <div class="layout-container" [class.sidebar-open]="sidebarOpen">
+      <aside class="sidebar">
+        <div class="sidebar-header">
+          <div class="sidebar-logo">
+            <i class="fas fa-cut"></i>
+            <span>{{ salonName }}</span>
           </div>
-          <div class="user-details">
-            <span class="user-name-sidebar">{{ userName }}</span>
-            <span class="user-role-sidebar">Cliente</span>
-          </div>
+          <button class="sidebar-close" (click)="closeSidebar()">
+            <i class="fas fa-times"></i>
+          </button>
         </div>
-        <button class="logout-btn" (click)="logout()">
-          <i class="fas fa-sign-out-alt"></i>
-          <span>Sair</span>
-        </button>
-      </div>
-    </div>
 
-    <!-- Sidebar Overlay -->
-    <div class="sidebar-overlay" [class.active]="sidebarOpen" (click)="closeSidebar()"></div>
+        <nav class="sidebar-menu">
+          <a routerLink="/clients" routerLinkActive="active" class="sidebar-item" (click)="closeSidebar()">
+            <i class="fas fa-home"></i>
+            <span>Dashboard</span>
+          </a>
 
-    <div class="layout-container">
+          <a routerLink="/clients/profile" routerLinkActive="active" class="sidebar-item" (click)="closeSidebar()">
+            <i class="fas fa-user"></i>
+            <span>Meu Perfil</span>
+          </a>
+
+          <a routerLink="/clients/my-appointments" routerLinkActive="active" class="sidebar-item" (click)="closeSidebar()">
+            <i class="fas fa-calendar-check"></i>
+            <span>Meus Agendamentos</span>
+          </a>
+
+          <a routerLink="/clients" fragment="hairdressers" routerLinkActive="active" class="sidebar-item" (click)="closeSidebar()">
+            <i class="fas fa-user-tie"></i>
+            <span>Cabeleireiros</span>
+          </a>
+
+          <a routerLink="/clients" fragment="services" routerLinkActive="active" class="sidebar-item" (click)="closeSidebar()">
+            <i class="fas fa-cut"></i>
+            <span>Serviços</span>
+          </a>
+
+          <a routerLink="/clients" fragment="favorites" routerLinkActive="active" class="sidebar-item" (click)="closeSidebar()">
+            <i class="fas fa-heart"></i>
+            <span>Favoritos</span>
+          </a>
+
+          <a routerLink="/clients/settings" routerLinkActive="active" class="sidebar-item" (click)="closeSidebar()">
+            <i class="fas fa-cog"></i>
+            <span>Configurações</span>
+          </a>
+
+          <a routerLink="/clients" fragment="history" routerLinkActive="active" class="sidebar-item" (click)="closeSidebar()">
+            <i class="fas fa-history"></i>
+            <span>Histórico</span>
+          </a>
+        </nav>
+
+        <div class="sidebar-footer">
+          <div class="user-info-sidebar">
+            <img class="user-avatar-sidebar" [src]="userPhotoUrl" alt="User Photo" />
+            <div class="user-details">
+              <span class="user-name-sidebar">{{ userName }}</span>
+              <span class="user-role-sidebar">Cliente</span>
+            </div>
+          </div>
+          <button class="logout-btn" (click)="logout()">
+            <i class="fas fa-sign-out-alt"></i>
+            <span>Sair</span>
+          </button>
+        </div>
+      </aside>
+
       <main class="main-content">
         <section class="content">
           <router-outlet></router-outlet>
         </section>
       </main>
     </div>
+
+    <!-- Sidebar Overlay -->
+    <div class="sidebar-overlay" [class.active]="sidebarOpen" (click)="closeSidebar()"></div>
   `,
   styleUrls: ['./clients-layout.component.scss']
 })
@@ -200,6 +213,10 @@ export class ClientsLayoutComponent implements OnInit, OnDestroy {
       }
     }
 
+    // Initialize theme
+    const savedTheme = localStorage.getItem('clientTheme') || 'light';
+    this.applyTheme(savedTheme);
+
     // Add global click listener to close dropdown when clicking outside
     document.addEventListener('click', this.handleGlobalClick.bind(this));
   }
@@ -239,8 +256,28 @@ export class ClientsLayoutComponent implements OnInit, OnDestroy {
 
   toggleTheme(event: Event): void {
     event.stopPropagation();
-    // Implement theme toggle logic
-    console.log('Alternar tema');
+
+    // Quick theme toggle
+    const currentTheme = localStorage.getItem('clientTheme') || 'light';
+    const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+
+    // Apply theme immediately
+    this.applyTheme(newTheme);
+
+    // Save preference
+    localStorage.setItem('clientTheme', newTheme);
+
+    // Show feedback
+    alert(`Tema alterado para ${newTheme === 'light' ? 'claro' : 'escuro'}`);
+  }
+
+  private applyTheme(theme: string): void {
+    const body = document.body;
+    if (theme === 'dark') {
+      body.classList.add('dark-theme');
+    } else {
+      body.classList.remove('dark-theme');
+    }
   }
 
   logout(): void {
