@@ -100,6 +100,46 @@ interface BankAccount {
         </form>
       </section>
 
+      <!-- Password Change -->
+      <section class="profile-section">
+        <div class="section-header">
+          <h2><i class="fas fa-lock"></i> Alterar Palavra-passe</h2>
+        </div>
+        <form class="profile-form" (ngSubmit)="changePassword()">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="currentPassword">Palavra-passe Atual *</label>
+              <input type="password" id="currentPassword" [(ngModel)]="passwordData.current" name="currentPassword" required>
+            </div>
+
+            <div class="form-group">
+              <label for="newPassword">Nova Palavra-passe *</label>
+              <input type="password" id="newPassword" [(ngModel)]="passwordData.new" name="newPassword" required minlength="8">
+              <small class="form-hint">Mínimo 8 caracteres</small>
+            </div>
+
+            <div class="form-group">
+              <label for="confirmPassword">Confirmar Nova Palavra-passe *</label>
+              <input type="password" id="confirmPassword" [(ngModel)]="passwordData.confirm" name="confirmPassword" required>
+            </div>
+          </div>
+
+          <div class="password-strength" *ngIf="passwordData.new">
+            <div class="strength-meter">
+              <div class="strength-bar" [class]="getPasswordStrengthClass()"></div>
+            </div>
+            <span class="strength-text">{{ getPasswordStrengthText() }}</span>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn-primary" [disabled]="!isPasswordValid()">
+              <i class="fas fa-key"></i>
+              Alterar Palavra-passe
+            </button>
+          </div>
+        </form>
+      </section>
+
       <!-- Configurações de Pagamento -->
       <fieldset class="payment-settings">
         <legend>
@@ -883,12 +923,66 @@ interface BankAccount {
       color: #9ca3af;
     }
 
+    .form-hint {
+      display: block;
+      margin-top: 0.25rem;
+      font-size: 0.8rem;
+      color: #6b7280;
+      font-style: italic;
+    }
+
     .form-actions {
       display: flex;
       justify-content: flex-end;
       gap: 1rem;
       padding-top: 1.5rem;
       border-top: 2px solid #e2e8f0;
+    }
+
+    /* Password Strength Meter */
+    .password-strength {
+      margin-top: 1rem;
+      padding: 1rem;
+      background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+      border-radius: 12px;
+      border: 1px solid #cbd5e1;
+    }
+
+    .strength-meter {
+      width: 100%;
+      height: 8px;
+      background: #e5e7eb;
+      border-radius: 4px;
+      margin-bottom: 0.5rem;
+      overflow: hidden;
+    }
+
+    .strength-bar {
+      height: 100%;
+      border-radius: 4px;
+      transition: all 0.3s ease;
+      width: 100%;
+    }
+
+    .strength-bar.weak {
+      background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+      width: 33%;
+    }
+
+    .strength-bar.medium {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      width: 66%;
+    }
+
+    .strength-bar.strong {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      width: 100%;
+    }
+
+    .strength-text {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #374151;
     }
 
     .btn-primary {
@@ -989,6 +1083,12 @@ export class HairdressersProfileComponent implements OnInit {
     gender: '',
     address: '',
     photoUrl: ''
+  };
+
+  passwordData = {
+    current: '',
+    new: '',
+    confirm: ''
   };
 
   thresholds = {
@@ -1178,5 +1278,47 @@ export class HairdressersProfileComponent implements OnInit {
 
   isPersonalInfoValid(): boolean {
     return !!(this.user.name && this.user.email);
+  }
+
+  changePassword() {
+    if (this.isPasswordValid()) {
+      // Here you would call your backend API
+      alert('Palavra-passe alterada com sucesso!');
+      this.passwordData = { current: '', new: '', confirm: '' };
+    }
+  }
+
+  isPasswordValid(): boolean {
+    return !!(this.passwordData.current &&
+              this.passwordData.new &&
+              this.passwordData.confirm &&
+              this.passwordData.new === this.passwordData.confirm &&
+              this.passwordData.new.length >= 8);
+  }
+
+  getPasswordStrengthClass(): string {
+    const password = this.passwordData.new;
+    if (!password) return '';
+
+    let strength = 0;
+    if (password.length >= 8) strength++;
+    if (/[A-Z]/.test(password)) strength++;
+    if (/[a-z]/.test(password)) strength++;
+    if (/[0-9]/.test(password)) strength++;
+    if (/[^A-Za-z0-9]/.test(password)) strength++;
+
+    if (strength <= 2) return 'weak';
+    if (strength <= 3) return 'medium';
+    return 'strong';
+  }
+
+  getPasswordStrengthText(): string {
+    const strengthClass = this.getPasswordStrengthClass();
+    switch (strengthClass) {
+      case 'weak': return 'Fraca';
+      case 'medium': return 'Média';
+      case 'strong': return 'Forte';
+      default: return '';
+    }
   }
 }
