@@ -728,6 +728,15 @@ export class DataService {
         this.userProfileSubject.next({ ...this.userProfileSubject.value, ...JSON.parse(up) });
       } catch {}
     }
+
+    // Normalize sample appointments to current month (keep day-of-month, clamp if needed)
+    this.normalizeAppointmentsToCurrentMonth();
+
+    // Waiting Queue initialization and auto-recalc every minute
+    this.recalculateWaitingQueue();
+    try {
+      setInterval(() => this.recalculateWaitingQueue(), 60 * 1000);
+    } catch {}
   }
 
   // Métodos para agendamentos
@@ -763,18 +772,27 @@ export class DataService {
         clientName: appointment.clientName
       });
     }
+
+    // Recalcular fila de espera após adição
+    this.recalculateWaitingQueue();
   }
 
   updateAppointment(index: number, appointment: any) {
     const current = this.appointmentsSubject.value;
     current[index] = appointment;
     this.appointmentsSubject.next([...current]);
+
+    // Recalcular fila de espera após atualização
+    this.recalculateWaitingQueue();
   }
 
   deleteAppointment(index: number) {
     const current = this.appointmentsSubject.value;
     current.splice(index, 1);
     this.appointmentsSubject.next([...current]);
+
+    // Recalcular fila de espera após exclusão
+    this.recalculateWaitingQueue();
   }
 
   // Métodos para penteados
@@ -868,6 +886,36 @@ export class DataService {
   private parseTime(time: string): number {
     const [hours, minutes] = time.split(':').map(Number);
     return hours + (minutes / 60);
+  }
+
+  // Ajusta todas as datas de agendamentos para o mês/ano atual preservando o dia (com clamp)
+  private normalizeAppointmentsToCurrentMonth(): void {
+    try {
+      const now = new Date();
+      const year = now.getFullYear();
+      const monthIndex = now.getMonth(); // 0-based
+      const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+
+      const current = this.appointmentsSubject.value || [];
+      if (!Array.isArray(current) || current.length === 0) return;
+
+      const updated = current.map((a: any) => {
+        const parts = (a?.date || '').split('-');
+        let day = 1;
+        if (parts.length === 3) {
+          const parsedDay = parseInt(parts[2], 10);
+          day = isNaN(parsedDay) ? 1 : parsedDay;
+        }
+        day = Math.min(Math.max(day, 1), daysInMonth);
+        const mm = String(monthIndex + 1).padStart(2, '0');
+        const dd = String(day).padStart(2, '0');
+        return { ...a, date: `${year}-${mm}-${dd}` };
+      });
+
+      this.appointmentsSubject.next(updated);
+    } catch {
+      // evitar quebra em ambientes sem DOM
+    }
   }
 
   // Dados de notificações - Datas atualizadas para setembro 2024
@@ -1376,6 +1424,95 @@ export class DataService {
       item.queuePosition = idx + 1;
     });
     this.waitingQueueSubject.next([...current]);
+  }
+
+  // Recalcular automaticamente a Fila de Espera com base nos atrasos reais do dia
+  recalculateWaitingQueue() {
+    try {
+      const now = new Date();
+      const todayStr = now.toISOString().split('T')[0];
+      const nowMin = now.getHours() * 60 + now.getMinutes();
+
+      const all = this.appointmentsSubject.value || [];
+      const todays = all.filter((a: any) => a.date === todayStr);
+
+      const isDone = (a: any) => ['completed', 'cancelled', 'no-show'].includes(a.status);
+      const isConfirmed = (a: any) => a.status === 'confirmed';
+
+      // Confirmados de hoje ordenados por hora
+      const confirmedToday = todays
+        .filter(isConfirmed)
+        .sort((a: any, b: any) => (a.time || '').localeCompare(b.time || ''));
+
+      // Descobrir se existe um agendamento anterior em ATRASO que esteja a bloquear
+      let hasDelayedBlocking = false;
+
+      // Também determinar qual é o "em atendimento" atual (o último confirmado não concluído que já iniciou)
+      const startedAndNotDone = confirmedToday
+        .filter((a: any) => !isDone(a) && this.timeToMinutes(a.time) <= nowMin)
+        .sort((a: any, b: any) => this.timeToMinutes(b.time) - this.timeToMinutes(a.time));
+
+      const currentInService = startedAndNotDone.length > 0 ? startedAndNotDone[0] : null;
+
+      for (const p of confirmedToday) {
+        const startP = this.timeToMinutes(p.time);
+        if (startP > nowMin) break; // só avaliar anteriores ao momento atual
+        if (!isDone(p)) {
+          const duration = this.getServiceDurationByName(p.service);
+          const expectedEnd = startP + duration;
+          if (nowMin > expectedEnd) {
+            // Atraso detetado (passou do tempo estimado e não foi concluído/cancelado/no-show)
+            hasDelayedBlocking = true;
+            break;
+          }
+        }
+      }
+
+      // Construir nova fila de espera
+      let waiting: any[] = [];
+
+      if (hasDelayedBlocking) {
+        // Todos os confirmados com hora <= agora e NÃO concluídos (exclui o que está em atendimento) entram na fila
+        waiting = confirmedToday
+          .filter((a: any) => !isDone(a) && this.timeToMinutes(a.time) <= nowMin)
+          .filter((a: any) => !currentInService || a !== currentInService)
+          .sort((a: any, b: any) => this.timeToMinutes(a.time) - this.timeToMinutes(b.time))
+          .map((a: any, idx: number) => ({
+            ...a,
+            queuePosition: idx + 1,
+            addedAt: new Date()
+          }));
+      }
+
+      this.waitingQueueSubject.next(waiting);
+    } catch {
+      // Evitar crash em ambientes sem DOM (tests) ou dados incompletos
+    }
+  }
+
+  // Helper para converter "HH:mm" em minutos
+  private timeToMinutes(time: string): number {
+    if (!time || typeof time !== 'string' || !time.includes(':')) return 0;
+    const [h, m] = time.split(':').map((n: any) => parseInt(n, 10) || 0);
+    return h * 60 + m;
+  }
+
+  // Obter duração do serviço a partir do catálogo (fallback 60min)
+  private getServiceDurationByName(serviceName: string): number {
+    try {
+      const styles = this.hairstylesSubject.value || [];
+      const found = styles.find((s: any) => (s.name || '').toLowerCase() === (serviceName || '').toLowerCase());
+      if (found && typeof found.duration === 'number') return found.duration;
+    } catch {}
+    // Heurística simples caso não encontre no catálogo
+    const s = (serviceName || '').toLowerCase();
+    if (s.includes('corte') && s.includes('escova')) return 90;
+    if (s.includes('barba')) return 30;
+    if (s.includes('trança')) return 120;
+    if (s.includes('escova')) return 60;
+    if (s.includes('coloração')) return 90;
+    if (s.includes('penteado')) return 60;
+    return 60;
   }
 
   processNextInQueue() {

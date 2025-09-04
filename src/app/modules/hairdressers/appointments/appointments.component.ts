@@ -151,7 +151,7 @@ import { ActivatedRoute } from '@angular/router';
             (click)="setActiveTab('all')">
             <i class="fas fa-calendar-alt"></i>
             <span>Todos</span>
-            <span class="tab-count">{{ getTotalAppointments() }}</span>
+            <span class="tab-count">{{ getTotalAppointmentsFiltered() }}</span>
           </button>
 
           <button
@@ -160,7 +160,7 @@ import { ActivatedRoute } from '@angular/router';
             (click)="setActiveTab('pending')">
             <i class="fas fa-clock"></i>
             <span>Pendentes</span>
-            <span class="tab-count">{{ getPendingAppointments() }}</span>
+            <span class="tab-count">{{ getFilteredCount('pending') }}</span>
           </button>
 
           <button
@@ -169,7 +169,7 @@ import { ActivatedRoute } from '@angular/router';
             (click)="setActiveTab('confirmed')">
             <i class="fas fa-check-circle"></i>
             <span>Confirmados</span>
-            <span class="tab-count">{{ getConfirmedAppointments() }}</span>
+            <span class="tab-count">{{ getFilteredCount('confirmed') }}</span>
           </button>
 
           <button
@@ -178,7 +178,7 @@ import { ActivatedRoute } from '@angular/router';
             (click)="setActiveTab('completed')">
             <i class="fas fa-check-double"></i>
             <span>Concluídos</span>
-            <span class="tab-count">{{ getCompletedAppointments() }}</span>
+            <span class="tab-count">{{ getFilteredCount('completed') }}</span>
           </button>
 
           <button
@@ -187,7 +187,7 @@ import { ActivatedRoute } from '@angular/router';
             (click)="setActiveTab('cancelled')">
             <i class="fas fa-times-circle"></i>
             <span>Cancelados</span>
-            <span class="tab-count">{{ getCancelledAppointments() }}</span>
+            <span class="tab-count">{{ getFilteredCount('cancelled') }}</span>
           </button>
 
           <button
@@ -196,7 +196,7 @@ import { ActivatedRoute } from '@angular/router';
             (click)="setActiveTab('no-show')">
             <i class="fas fa-user-times"></i>
             <span>Não Apareceram</span>
-            <span class="tab-count">{{ getNoShowAppointments() }}</span>
+            <span class="tab-count">{{ getFilteredCount('no-show') }}</span>
           </button>
         </div>
 
@@ -277,7 +277,7 @@ import { ActivatedRoute } from '@angular/router';
 
               <div class="appointment-actions">
                 <button *ngIf="appointment.status === 'pending'"
-                       (click)="updateStatus(i, 'confirmed')"
+                       (click)="updateStatusFromItem(appointment, 'confirmed')"
                        class="btn-action btn-confirm"
                        title="Confirmar agendamento">
                   <i class="fas fa-check"></i>
@@ -285,7 +285,7 @@ import { ActivatedRoute } from '@angular/router';
                 </button>
 
                 <button *ngIf="appointment.status === 'confirmed'"
-                       (click)="updateStatus(i, 'completed')"
+                       (click)="updateStatusFromItem(appointment, 'completed')"
                        class="btn-action btn-complete"
                        title="Marcar como concluído">
                   <i class="fas fa-check-double"></i>
@@ -293,7 +293,7 @@ import { ActivatedRoute } from '@angular/router';
                 </button>
 
                 <button *ngIf="appointment.status === 'confirmed'"
-                       (click)="updateStatus(i, 'no-show')"
+                       (click)="updateStatusFromItem(appointment, 'no-show')"
                        class="btn-action btn-no-show"
                        title="Cliente não apareceu">
                   <i class="fas fa-user-times"></i>
@@ -301,21 +301,21 @@ import { ActivatedRoute } from '@angular/router';
                 </button>
 
                 <button *ngIf="canCancel(appointment)"
-                       (click)="updateStatus(i, 'cancelled')"
+                       (click)="updateStatusFromItem(appointment, 'cancelled')"
                        class="btn-action btn-cancel"
                        title="Cancelar agendamento">
                   <i class="fas fa-times"></i>
                   Cancelar
                 </button>
 
-                <button (click)="editAppointment(i)"
+                <button (click)="editAppointmentFromItem(appointment)"
                        class="btn-action btn-edit"
                        title="Editar agendamento">
                   <i class="fas fa-edit"></i>
                   Editar
                 </button>
 
-                <button (click)="deleteAppointment(i)"
+                <button (click)="deleteAppointmentFromItem(appointment)"
                        class="btn-action btn-delete"
                        title="Excluir agendamento">
                   <i class="fas fa-trash"></i>
@@ -1232,20 +1232,35 @@ export class HairdressersAppointmentsComponent implements OnInit {
     const hairstyles = this.dataService.getHairstyles();
     hairstyles.forEach(h => this.hairstylesMap.set(h.name, h));
 
-    // Handle deep-linking from notifications: client/date/time
+    // Deep-link: abrir a página diretamente numa marcação específica (cliente/data/hora)
+    // Suporta também:
+    //  - details=1  -> apenas desloca e destaca o cartão
+    //  - edit=1     -> abre o modal já em modo de edição da marcação
     this.route.queryParams.subscribe(params => {
       const client = (params['client'] || '').toString();
       const date = (params['date'] || '').toString();
       const time = (params['time'] || '').toString();
+      const openEdit = (params['edit'] || '').toString() === '1';
+      // const openDetails = (params['details'] || '').toString() === '1'; // detalhes já visíveis no cartão
+
       if (client || date || time) {
         if (date) {
           this.dateFilter = 'custom';
           this.customDate = date;
         }
-        // Apply filters so the appointment will be in the list
+        // Aplicar filtros para garantir que a marcação esteja listada
         this.filterAppointments();
-        // Scroll after the view updates
-        setTimeout(() => this.scrollToAppointment(client, date, time), 0);
+
+        // Deslocar/realçar e, se solicitado, abrir a edição
+        setTimeout(() => {
+          this.scrollToAppointment(client, date, time);
+          if (openEdit) {
+            const idx = this.findAppointmentIndex(client, date, time);
+            if (idx !== -1) {
+              this.editAppointment(idx);
+            }
+          }
+        }, 0);
       }
     });
   }
@@ -1271,6 +1286,56 @@ export class HairdressersAppointmentsComponent implements OnInit {
     }
   }
 
+ // Localizar índice da marcação pelo trio (cliente/data/hora)
+ private findAppointmentIndex(client: string, date: string, time: string): number {
+   return this.appointments.findIndex(a =>
+     (!client || a.clientName === client) &&
+     (!date || a.date === date) &&
+     (!time || a.time === time)
+   );
+ }
+  // Contagens baseadas no conjunto filtrado (respeita filtros ativos)
+  getTotalAppointmentsFiltered(): number {
+    return this.filteredAppointments.length;
+  }
+
+  getFilteredCount(status: 'pending' | 'confirmed' | 'completed' | 'cancelled' | 'no-show'): number {
+    return this.filteredAppointments.filter(a => a.status === status).length;
+  }
+
+  // Mapeamento robusto de item exibido -> índice real no array original
+  private findIndexOfAppointmentItem(a: any): number {
+    return this.findAppointmentIndex(a?.clientName || '', a?.date || '', a?.time || '');
+  }
+
+  // Ações acionadas pela UI (usando o item atual da lista filtrada)
+  updateStatusFromItem(a: any, newStatus: 'pending' | 'confirmed' | 'completed' | 'cancelled' | 'no-show'): void {
+    const idx = this.findIndexOfAppointmentItem(a);
+    if (idx !== -1) {
+      this.updateStatus(idx, newStatus);
+    } else {
+      console.warn('Agendamento não encontrado para updateStatusFromItem', a);
+    }
+  }
+
+  editAppointmentFromItem(a: any): void {
+    const idx = this.findIndexOfAppointmentItem(a);
+    if (idx !== -1) {
+      this.editAppointment(idx);
+    } else {
+      console.warn('Agendamento não encontrado para editAppointmentFromItem', a);
+    }
+  }
+
+  deleteAppointmentFromItem(a: any): void {
+    const idx = this.findIndexOfAppointmentItem(a);
+    if (idx !== -1) {
+      this.deleteAppointment(idx);
+    } else {
+      console.warn('Agendamento não encontrado para deleteAppointmentFromItem', a);
+    }
+  }
+
   isHighlighted(appointment: any): boolean {
     return this.highlightedRefKey !== null && this.highlightedRefKey === this.getAppointmentKey(appointment);
   }
@@ -1291,28 +1356,30 @@ export class HairdressersAppointmentsComponent implements OnInit {
     let filteredByDate = [...this.appointments];
 
     if (this.dateFilter !== 'all') {
-      // Usar data atual para mostrar agendamentos corretos
       const baseDate = new Date();
-      const todayString = baseDate.toISOString().split('T')[0];
+      const todayString = this.localISO(baseDate);
 
       switch (this.dateFilter) {
         case 'today':
           filteredByDate = filteredByDate.filter(app => app.date === todayString);
           break;
-        case 'tomorrow':
+        case 'tomorrow': {
           const tomorrow = new Date(baseDate);
           tomorrow.setDate(baseDate.getDate() + 1);
-          const tomorrowString = tomorrow.toISOString().split('T')[0];
+          const tomorrowString = this.localISO(tomorrow);
           filteredByDate = filteredByDate.filter(app => app.date === tomorrowString);
           break;
-        case 'week':
-          const nextWeek = new Date(baseDate);
-          nextWeek.setDate(baseDate.getDate() + 7);
+        }
+        case 'week': {
+          const start = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate()); // local midnight
+          const end = new Date(start);
+          end.setDate(start.getDate() + 7);
           filteredByDate = filteredByDate.filter(app => {
-            const appDate = new Date(app.date);
-            return appDate >= baseDate && appDate <= nextWeek;
+            const ad = this.parseLocalDate(app.date);
+            return ad >= start && ad <= end;
           });
           break;
+        }
         case 'custom':
           if (this.customDate) {
             filteredByDate = filteredByDate.filter(app => app.date === this.customDate);
@@ -1457,8 +1524,7 @@ export class HairdressersAppointmentsComponent implements OnInit {
   }
 
   getCompletedToday(): number {
-    // Usar data atual para mostrar agendamentos de hoje
-    const todayString = new Date().toISOString().split('T')[0];
+    const todayString = this.localISO(new Date());
     return this.appointments.filter(app => app.status === 'completed' && app.date === todayString).length;
   }
 
@@ -1467,8 +1533,7 @@ export class HairdressersAppointmentsComponent implements OnInit {
   }
 
   getTodayRevenue(): number {
-    // Usar data atual para mostrar receita de hoje
-    const todayString = new Date().toISOString().split('T')[0];
+    const todayString = this.localISO(new Date());
     return this.appointments
       .filter(app => app.date === todayString && (app.status === 'completed' || app.status === 'confirmed'))
       .reduce((sum, app) => sum + (app.price || 0), 0);
@@ -1490,8 +1555,10 @@ export class HairdressersAppointmentsComponent implements OnInit {
 
 
   formatDate(dateStr: string): string {
-    const date = new Date(dateStr);
-    return date.toLocaleDateString('pt-PT');
+    // Evitar problemas de fuso ao interpretar 'YYYY-MM-DD' como UTC:
+    // converter manualmente para Date local (ano, mês-1, dia)
+    const d = this.parseLocalDate(dateStr);
+    return d.toLocaleDateString('pt-PT');
   }
 
   getStatusIcon(status: string): string {
@@ -1616,5 +1683,22 @@ export class HairdressersAppointmentsComponent implements OnInit {
 
   getNoShowAppointments(): number {
     return this.appointments.filter(app => app.status === 'no-show').length;
+  }
+
+  // Helpers de data locais (evitam shift de UTC)
+  private localISO(d: Date): string {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  private parseLocalDate(dateStr: string): Date {
+    try {
+      const [y, m, d] = (dateStr || '').split('-').map((n: any) => parseInt(n, 10) || 0);
+      return new Date(y, (m || 1) - 1, d || 1);
+    } catch {
+      return new Date();
+    }
   }
 }

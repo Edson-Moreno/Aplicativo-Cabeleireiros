@@ -1,6 +1,6 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, HostListener } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { RouterModule, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { DataService } from '../../../shared/data.service';
 import { CalendarComponent } from './calendar.component';
@@ -20,11 +20,15 @@ export class HairdressersDashboardComponent implements OnInit {
   revenueByService: any[] = [];
   popularHairstyles: any[] = [];
   todaysAppointments: any[] = [];
+  showTodayModal: boolean = false;
   completionRate: number = 0;
 
+  // Controles do modal "Agendamentos de Hoje"
+  todaySearchTerm: string = '';
+  todayStatus: 'all' | 'confirmed' | 'completed' | 'pending' | 'cancelled' = 'all';
+  todaySort: 'time-asc' | 'time-desc' | 'price-asc' | 'price-desc' = 'time-asc';
 
-
-  constructor(private dataService: DataService) {}
+  constructor(private dataService: DataService, private router: Router) {}
 
   ngOnInit() {
     this.loadDashboardData();
@@ -125,13 +129,21 @@ export class HairdressersDashboardComponent implements OnInit {
   }
 
   loadTodaysAppointments() {
-    // Usar data atual para mostrar agendamentos de hoje
-    const today = new Date().toISOString().split('T')[0];
+    // Usar data LOCAL (evita mudar para o dia anterior em UTC)
+    const today = this.getTodayISO();
     const allAppointments = this.dataService.getAppointments();
 
     this.todaysAppointments = allAppointments
       .filter(appointment => appointment.date === today)
       .sort((a, b) => a.time.localeCompare(b.time));
+  }
+
+  private getTodayISO(): string {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
   }
 
   // Utility methods for dashboard functionality
@@ -243,5 +255,97 @@ export class HairdressersDashboardComponent implements OnInit {
   // Get count of completed appointments today
   getCompletedCount(): number {
     return this.todaysAppointments.filter(appointment => appointment.status === 'completed').length;
+  }
+
+  // Modal controls for "Agendamentos de Hoje"
+  openTodayModal(): void {
+    this.showTodayModal = true;
+  }
+
+  closeTodayModal(): void {
+    this.showTodayModal = false;
+  }
+
+  // Fechar modal no ESC
+  @HostListener('document:keydown.escape')
+  onEscClose() {
+    if (this.showTodayModal) {
+      this.closeTodayModal();
+    }
+  }
+
+  // Lista filtrada/ordenada para o modal
+  getFilteredTodayAppointments(): any[] {
+    let items = [...this.todaysAppointments];
+
+    // Filtro por status
+    if (this.todayStatus !== 'all') {
+      items = items.filter(a => a.status === this.todayStatus);
+    }
+
+    // Filtro por pesquisa (cliente ou serviço)
+    const term = (this.todaySearchTerm || '').trim().toLowerCase();
+    if (term) {
+      items = items.filter(a =>
+        (a.clientName || '').toLowerCase().includes(term) ||
+        (a.service || '').toLowerCase().includes(term)
+      );
+    }
+
+    // Ordenação
+    switch (this.todaySort) {
+      case 'time-asc':
+        items.sort((a, b) => a.time.localeCompare(b.time));
+        break;
+      case 'time-desc':
+        items.sort((a, b) => b.time.localeCompare(a.time));
+        break;
+      case 'price-asc':
+        items.sort((a, b) => (a.price || 0) - (b.price || 0));
+        break;
+      case 'price-desc':
+        items.sort((a, b) => (b.price || 0) - (a.price || 0));
+        break;
+    }
+
+    return items;
+  }
+
+  // Navegar para a página de agendamentos com parâmetros (cliente/data/hora)
+  navigateToAppointment(a: any): void {
+    this.closeTodayModal();
+    this.router.navigate(['/hairdressers/appointments'], {
+      queryParams: {
+        client: a.clientName || '',
+        date: a.date || '',
+        time: a.time || ''
+      }
+    });
+  }
+
+  // Ver detalhes: navegar e focar no cartão (usa highlight e scroll do componente de agendamentos)
+  viewAppointmentDetails(a: any): void {
+    this.closeTodayModal();
+    this.router.navigate(['/hairdressers/appointments'], {
+      queryParams: {
+        client: a.clientName || '',
+        date: a.date || '',
+        time: a.time || '',
+        details: '1'
+      }
+    });
+  }
+
+  // Editar: navegar e abrir o modal de edição no componente de agendamentos
+  editAppointmentFromModal(a: any): void {
+    this.closeTodayModal();
+    this.router.navigate(['/hairdressers/appointments'], {
+      queryParams: {
+        client: a.clientName || '',
+        date: a.date || '',
+        time: a.time || '',
+        edit: '1'
+      }
+    });
   }
 }
