@@ -144,26 +144,51 @@ type FavoriteSet = Set<string>;
             </div>
           </div>
 
-          <!-- Histórico de Atividades -->
+          <!-- Estatísticas do Perfil -->
+          <div class="welcome-section">
+            <div class="welcome-card">
+              <div class="welcome-content">
+                <h3><i class="fas fa-chart-bar"></i> Suas Estatísticas</h3>
+                <p>Acompanhe seu desempenho e atividades no salão.</p>
+                <div class="stats-overview">
+                  <div class="stat-item">
+                    <div class="stat-number">{{ getMyAppointments().length }}</div>
+                    <div class="stat-label">Agendamentos</div>
+                  </div>
+                  <div class="stat-item">
+                    <div class="stat-number">{{ getFavorites().length }}</div>
+                    <div class="stat-label">Favoritos</div>
+                  </div>
+                  <div class="stat-item">
+                    <div class="stat-number">4.8</div>
+                    <div class="stat-label">Avaliação</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Atividade Recente -->
           <div id="history" class="welcome-section">
             <div class="welcome-card">
               <div class="welcome-content">
-                <h3><i class="fas fa-history"></i> Histórico de Atividades</h3>
-                <p>Acompanhe seu histórico de agendamentos e atividades no salão.</p>
-                <div class="history-list">
-                  <div class="history-item" *ngFor="let appointment of getMyAppointments() | slice:0:3">
-                    <div class="history-icon">
-                      <i class="fas fa-calendar-check"></i>
-                    </div>
-                    <div class="history-content">
-                      <strong>{{ appointment.service }}</strong>
-                      <small>{{ formatDate(appointment.date) }} às {{ appointment.time }}</small>
-                      <span class="status" [class]="appointment.status">{{ statusText(appointment.status) }}</span>
+                <h3><i class="fas fa-history"></i> Atividade Recente</h3>
+                <p>Suas últimas ações no sistema.</p>
+                <div class="activity-timeline">
+                  <div class="activity-item" *ngFor="let appointment of getMyAppointments() | slice:0:4">
+                    <div class="activity-dot"></div>
+                    <div class="activity-content">
+                      <div class="activity-title">{{ appointment.service }}</div>
+                      <div class="activity-meta">
+                        <span class="activity-date">{{ formatDate(appointment.date) }}</span>
+                        <span class="activity-time">{{ appointment.time }}</span>
+                        <span class="activity-status" [class]="appointment.status">{{ statusText(appointment.status) }}</span>
+                      </div>
                     </div>
                   </div>
-                  <div *ngIf="getMyAppointments().length === 0" class="no-history">
+                  <div *ngIf="getMyAppointments().length === 0" class="no-activity">
                     <i class="fas fa-calendar-times"></i>
-                    <p>Nenhum histórico encontrado</p>
+                    <p>Nenhuma atividade recente</p>
                   </div>
                 </div>
               </div>

@@ -56,9 +56,9 @@ import { DataService } from '../../../shared/data.service';
                 </div>
               </div>
               <div class="menu-list">
-                <a routerLink="/clients" class="menu-item">
-                  <i class="fas fa-home"></i>
-                  Meu Painel
+                <a routerLink="/clients/profile" class="menu-item">
+                  <i class="fas fa-user"></i>
+                  Meu Perfil
                 </a>
                 <a routerLink="/clients/appointments" class="menu-item">
                   <i class="fas fa-calendar-check"></i>
