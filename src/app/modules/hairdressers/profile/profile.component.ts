@@ -19,25 +19,86 @@ interface BankAccount {
     <section class="profile">
       <h2>Meu Perfil</h2>
 
-      <!-- Informações Pessoais -->
-      <fieldset class="personal-info">
-        <legend>Informações Pessoais</legend>
-        <label for="name">Nome:</label>
-        <input id="name" type="text" [(ngModel)]="user.name" name="name" />
-
-        <label for="email">Email:</label>
-        <input id="email" type="email" [(ngModel)]="user.email" name="email" />
-
+      <!-- Profile Photo Section -->
+      <section class="profile-section">
+        <div class="section-header">
+          <h2><i class="fas fa-camera"></i> Foto de Perfil</h2>
+        </div>
         <div class="photo-section">
-          <label for="photo">Foto do Perfil:</label>
-          <input id="photo" type="file" accept="image/*" (change)="onPhotoSelected($event)" />
-          <div class="photo-preview" *ngIf="user.photoUrl">
-            <img [src]="user.photoUrl" alt="Prévia da Foto" />
+          <div class="current-photo">
+            <img [src]="user.photoUrl || defaultPhotoUrl" [alt]="user.name" class="profile-photo">
+            <div class="photo-overlay">
+              <button class="btn-upload" (click)="triggerFileInput()">
+                <i class="fas fa-camera"></i>
+                Alterar Foto
+              </button>
+            </div>
+          </div>
+          <input type="file" #fileInput (change)="onFileSelected($event)" accept="image/*" style="display: none;">
+          <div class="photo-info">
+            <p><strong>Dicas para uma boa foto:</strong></p>
+            <ul>
+              <li>Use uma foto clara e bem iluminada</li>
+              <li>Mostre seu rosto completo</li>
+              <li>Formato quadrado recomendado</li>
+              <li>Tamanho máximo: 5MB</li>
+            </ul>
           </div>
         </div>
+      </section>
 
-        <button type="button" (click)="savePersonalInfo()">Salvar Informações</button>
-      </fieldset>
+      <!-- Personal Information -->
+      <section class="profile-section">
+        <div class="section-header">
+          <h2><i class="fas fa-id-card"></i> Informações Pessoais</h2>
+        </div>
+        <form class="profile-form" (ngSubmit)="savePersonalInfo()">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="name">Nome Completo *</label>
+              <input type="text" id="name" [(ngModel)]="user.name" name="name" required>
+            </div>
+
+            <div class="form-group">
+              <label for="email">Email *</label>
+              <input type="email" id="email" [(ngModel)]="user.email" name="email" required>
+            </div>
+
+            <div class="form-group">
+              <label for="phone">Telefone</label>
+              <input type="tel" id="phone" [(ngModel)]="user.phone" name="phone">
+            </div>
+
+            <div class="form-group">
+              <label for="birthdate">Data de Nascimento</label>
+              <input type="date" id="birthdate" [(ngModel)]="user.birthdate" name="birthdate">
+            </div>
+
+            <div class="form-group">
+              <label for="gender">Gênero</label>
+              <select id="gender" [(ngModel)]="user.gender" name="gender">
+                <option value="">Selecione...</option>
+                <option value="female">Feminino</option>
+                <option value="male">Masculino</option>
+                <option value="other">Outro</option>
+                <option value="prefer-not-to-say">Prefiro não informar</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="address">Endereço</label>
+              <input type="text" id="address" [(ngModel)]="user.address" name="address" placeholder="Rua, número, bairro">
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn-primary" [disabled]="!isPersonalInfoValid()">
+              <i class="fas fa-save"></i>
+              Salvar Informações
+            </button>
+          </div>
+        </form>
+      </section>
 
       <!-- Configurações de Pagamento -->
       <fieldset class="payment-settings">
@@ -640,6 +701,228 @@ interface BankAccount {
       box-shadow: 0 2px 6px rgba(0,0,0,0.06);
     }
 
+    /* Profile Photo Section Styles */
+    .profile-section {
+      background: white;
+      border-radius: 16px;
+      padding: 2rem;
+      margin-bottom: 2rem;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    }
+
+    .section-header {
+      margin-bottom: 1.5rem;
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 1rem;
+    }
+
+    .section-header h2 {
+      margin: 0;
+      color: #1e40af;
+      font-size: 1.5rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .section-header h2 i {
+      color: #3b82f6;
+      font-size: 1.25rem;
+    }
+
+    .photo-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.5rem;
+    }
+
+    .current-photo {
+      position: relative;
+      width: 150px;
+      height: 150px;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 4px solid #e2e8f0;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+    }
+
+    .profile-photo {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .photo-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(59, 130, 246, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      backdrop-filter: blur(2px);
+    }
+
+    .current-photo:hover .photo-overlay {
+      opacity: 1;
+    }
+
+    .btn-upload {
+      background: rgba(255, 255, 255, 0.95);
+      color: #3b82f6;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      padding: 0.75rem 1.5rem;
+      border-radius: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+      backdrop-filter: blur(10px);
+    }
+
+    .btn-upload:hover {
+      background: white;
+      border-color: white;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+    }
+
+    .btn-upload i {
+      font-size: 1rem;
+    }
+
+    .photo-info {
+      text-align: center;
+      max-width: 400px;
+    }
+
+    .photo-info p {
+      margin: 0 0 1rem 0;
+      font-weight: 700;
+      color: #1e40af;
+      font-size: 1rem;
+    }
+
+    .photo-info ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    .photo-info li {
+      margin-bottom: 0.5rem;
+      color: #6b7280;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .photo-info li:before {
+      content: '✓';
+      color: #10b981;
+      font-weight: bold;
+    }
+
+    /* Personal Information Form Styles */
+    .profile-form {
+      margin-top: 1.5rem;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .form-group label {
+      font-weight: 600;
+      color: #374151;
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .form-group input,
+    .form-group select {
+      padding: 0.875rem 1rem;
+      border: 2px solid #e2e8f0;
+      border-radius: 12px;
+      font-size: 1rem;
+      transition: all 0.3s ease;
+      background: #f9fafb;
+      color: #1f2937;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus {
+      border-color: #3b82f6;
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+      background: white;
+    }
+
+    .form-group input::placeholder {
+      color: #9ca3af;
+    }
+
+    .form-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 1rem;
+      padding-top: 1.5rem;
+      border-top: 2px solid #e2e8f0;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+      color: white;
+      border: none;
+      padding: 1rem 2rem;
+      border-radius: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 16px rgba(59, 130, 246, 0.3);
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(59, 130, 246, 0.4);
+    }
+
+    .btn-primary:disabled {
+      background: #9ca3af;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: 0 2px 8px rgba(156, 163, 175, 0.3);
+    }
+
+    .btn-primary i {
+      font-size: 1rem;
+    }
+
     @media (max-width: 768px) {
       section.profile {
         padding: 1rem;
@@ -674,13 +957,37 @@ interface BankAccount {
         height: 50px;
         font-size: 1.25rem;
       }
+
+      .profile-section {
+        padding: 1.5rem;
+      }
+
+      .form-grid {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+      }
+
+      .current-photo {
+        width: 120px;
+        height: 120px;
+      }
+
+      .photo-info {
+        text-align: left;
+      }
     }
   `]
 })
 export class HairdressersProfileComponent implements OnInit {
+  defaultPhotoUrl = 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&h=150&fit=crop';
+
   user = {
     name: 'Edson Moreno',
     email: 'edson@example.com',
+    phone: '',
+    birthdate: '',
+    gender: '',
+    address: '',
     photoUrl: ''
   };
 
@@ -709,12 +1016,7 @@ export class HairdressersProfileComponent implements OnInit {
   constructor(private dataService: DataService) {}
 
   ngOnInit() {
-    // Carregar perfil do utilizador
-    const profile = this.dataService.getUserProfile();
-    if (profile) {
-      this.user.name = profile.name || this.user.name;
-      this.user.photoUrl = profile.photoUrl || this.user.photoUrl;
-    }
+    this.loadProfileData();
 
     // Carregar os limiares atuais do data service
     this.thresholds = this.dataService.getClientThresholds();
@@ -724,9 +1026,19 @@ export class HairdressersProfileComponent implements OnInit {
     this.loadBankAccounts();
   }
 
+  loadProfileData() {
+    // Load from DataService
+    const savedProfile = this.dataService.getUserProfile();
+    if (savedProfile) {
+      this.user = { ...this.user, ...savedProfile };
+    }
+  }
+
   savePersonalInfo() {
-    this.dataService.updateUserProfile({ name: this.user.name, photoUrl: this.user.photoUrl });
-    alert('Informações pessoais salvas com sucesso!');
+    if (this.isPersonalInfoValid()) {
+      this.dataService.updateUserProfile(this.user);
+      alert('Informações pessoais salvas com sucesso!');
+    }
   }
 
   savePaymentSettings() {
@@ -823,6 +1135,37 @@ export class HairdressersProfileComponent implements OnInit {
     alert(`Configuração atual: Método = ${this.paymentMethod}, Percentual = ${this.paymentPercentage}%`);
   }
 
+  triggerFileInput() {
+    const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
+    fileInput?.click();
+  }
+
+  onFileSelected(event: any) {
+    const file = event.target.files[0];
+    if (file) {
+      // Validate file size (5MB max)
+      if (file.size > 5 * 1024 * 1024) {
+        alert('Arquivo muito grande. Máximo 5MB.');
+        return;
+      }
+
+      // Validate file type
+      if (!file.type.startsWith('image/')) {
+        alert('Por favor, selecione uma imagem válida.');
+        return;
+      }
+
+      // Create preview
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        this.user.photoUrl = e.target?.result as string;
+      };
+      reader.readAsDataURL(file);
+
+      alert('Foto atualizada com sucesso!');
+    }
+  }
+
   onPhotoSelected(event: any) {
     const file: File = event.target.files && event.target.files[0];
     if (!file) return;
@@ -831,5 +1174,9 @@ export class HairdressersProfileComponent implements OnInit {
       this.user.photoUrl = reader.result as string;
     };
     reader.readAsDataURL(file);
+  }
+
+  isPersonalInfoValid(): boolean {
+    return !!(this.user.name && this.user.email);
   }
 }
