@@ -1,5 +1,5 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
-import { RouterModule } from '@angular/router';
+import { RouterModule, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { DataService } from '../../../shared/data.service';
 
@@ -30,14 +30,14 @@ import { DataService } from '../../../shared/data.service';
         <!-- Right: Notifications, messages, user profile -->
         <div class="nav-tools">
           <div class="message-container">
-            <button class="message-btn" title="Mensagens">
+            <button class="message-btn" title="Mensagens" (click)="toggleChatModal()">
               <i class="fas fa-envelope"></i>
               <span *ngIf="unreadMessagesCount > 0" class="message-badge">{{ unreadMessagesCount }}</span>
             </button>
           </div>
 
           <div class="notification-container">
-            <button class="notification-btn" title="Notificações">
+            <button class="notification-btn" title="Notificações" (click)="openNotifications()">
               <i class="fas fa-bell"></i>
               <span *ngIf="unreadCount > 0" class="notification-badge">{{ unreadCount }}</span>
             </button>
@@ -68,10 +68,6 @@ import { DataService } from '../../../shared/data.service';
                   <i class="fas fa-cog"></i>
                   Configurações
                 </a>
-                <button class="menu-item" (click)="toggleTheme($event)">
-                  <i class="fas fa-adjust"></i>
-                  Alternar Tema
-                </button>
                 <div class="menu-separator"></div>
                 <a class="menu-item">
                   <i class="fas fa-life-ring"></i>
@@ -138,6 +134,7 @@ import { DataService } from '../../../shared/data.service';
             <span>Configurações</span>
           </a>
 
+
           <a routerLink="/clients" fragment="history" routerLinkActive="active" class="sidebar-item" (click)="closeSidebar()">
             <i class="fas fa-history"></i>
             <span>Histórico</span>
@@ -180,8 +177,9 @@ export class ClientsLayoutComponent implements OnInit, OnDestroy {
   unreadMessagesCount = 0;
   showUserMenu = false;
   sidebarOpen = false;
+  showChatModal = false;
 
-  constructor(private dataService: DataService) {}
+  constructor(private dataService: DataService, private router: Router) {}
 
   ngOnInit() {
     // Initialize counts from DataService
@@ -231,7 +229,7 @@ export class ClientsLayoutComponent implements OnInit, OnDestroy {
     const userMenu = document.querySelector('.user-menu-dropdown');
     const userButton = document.querySelector('.nav-user');
 
-    // Close menu if clicked outside
+    // Close user menu if clicked outside
     if (this.showUserMenu && userMenu && userButton &&
         !userMenu.contains(target) && !userButton.contains(target)) {
       this.showUserMenu = false;
@@ -278,6 +276,20 @@ export class ClientsLayoutComponent implements OnInit, OnDestroy {
     } else {
       body.classList.remove('dark-theme');
     }
+  }
+
+  toggleChatModal(): void {
+    // Navigate to chat page
+    this.router.navigate(['/clients/chat']);
+  }
+
+  closeChatModal(): void {
+    this.showChatModal = false;
+  }
+
+  // Notifications Methods
+  openNotifications(): void {
+    this.router.navigate(['/clients/notifications']);
   }
 
   logout(): void {

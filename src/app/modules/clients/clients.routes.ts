@@ -4,10 +4,14 @@ import { ClientsDashboardComponent } from './dashboard/clients-dashboard.compone
 import { Profile } from './profile/profile';
 import { MyAppointments } from './my-appointments/my-appointments';
 import { ClientSettingsComponent } from './settings/settings.component';
+import { ClientChatComponent } from './chat/chat.component';
+import { ClientNotificationsComponent } from './notifications/notifications.component';
 
 export const clientsRoutes: Routes = [
   { path: '', component: ClientsDashboardComponent },
   { path: 'profile', component: Profile },
+  { path: 'chat', component: ClientChatComponent },
+  { path: 'notifications', component: ClientNotificationsComponent },
   { path: 'settings', component: ClientSettingsComponent },
   { path: 'my-appointments', component: MyAppointments },
   { path: 'appointments', component: AppointmentsComponent }
