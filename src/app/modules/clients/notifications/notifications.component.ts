@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
 import { DataService } from '../../../shared/data.service';
+import { ReviewModalComponent } from './review-modal.component';
 
 interface NotificationItem {
   id: string;
@@ -27,7 +28,7 @@ interface NotificationAction {
 @Component({
   selector: 'app-client-notifications',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ReviewModalComponent],
   template: `
     <div class="notifications-page">
       <div class="notifications-container">
@@ -175,36 +176,78 @@ interface NotificationAction {
                 <div class="notification-details" *ngIf="notification.metadata">
                   <div class="detail-item" *ngIf="notification.metadata.hairdresser">
                     <i class="fas fa-user-tie"></i>
-                    <span>{{ notification.metadata.hairdresser }}</span>
+                    <div class="detail-content">
+                      <strong>Cabeleireiro:</strong>
+                      <span>{{ notification.metadata.hairdresser }}</span>
+                    </div>
                   </div>
                   <div class="detail-item" *ngIf="notification.metadata.service">
                     <i class="fas fa-cut"></i>
-                    <span>{{ notification.metadata.service }}</span>
+                    <div class="detail-content">
+                      <strong>Serviço:</strong>
+                      <span>{{ notification.metadata.service }}</span>
+                    </div>
+                  </div>
+                  <div class="detail-item" *ngIf="notification.metadata.date">
+                    <i class="fas fa-calendar"></i>
+                    <div class="detail-content">
+                      <strong>Data:</strong>
+                      <span>{{ formatNotificationDate(notification.metadata.date) }}</span>
+                    </div>
                   </div>
                   <div class="detail-item" *ngIf="notification.metadata.time">
                     <i class="fas fa-clock"></i>
-                    <span>{{ notification.metadata.time }}</span>
+                    <div class="detail-content">
+                      <strong>Horário:</strong>
+                      <span>{{ notification.metadata.time }}</span>
+                    </div>
                   </div>
                   <div class="detail-item" *ngIf="notification.metadata.price">
                     <i class="fas fa-dollar-sign"></i>
-                    <span>CVE {{ notification.metadata.price }}</span>
+                    <div class="detail-content">
+                      <strong>Preço:</strong>
+                      <span class="price">CVE {{ notification.metadata.price }}</span>
+                    </div>
                   </div>
-                  <div class="detail-item" *ngIf="notification.metadata.confirmed" class="confirmed">
+                  <div class="detail-item" *ngIf="notification.metadata.discount">
+                    <i class="fas fa-tags"></i>
+                    <div class="detail-content">
+                      <strong>Desconto:</strong>
+                      <span class="discount">{{ notification.metadata.discount }}%</span>
+                    </div>
+                  </div>
+                  <div class="detail-item" *ngIf="notification.metadata.confirmed" class="status confirmed">
                     <i class="fas fa-check-circle"></i>
-                    <span>Confirmado</span>
+                    <div class="detail-content">
+                      <strong>Status:</strong>
+                      <span class="status-text confirmed">Confirmado</span>
+                    </div>
                   </div>
-                  <div class="detail-item" *ngIf="notification.metadata.cancelled" class="cancelled">
+                  <div class="detail-item" *ngIf="notification.metadata.cancelled" class="status cancelled">
                     <i class="fas fa-times-circle"></i>
-                    <span>Cancelado</span>
+                    <div class="detail-content">
+                      <strong>Status:</strong>
+                      <span class="status-text cancelled">Cancelado</span>
+                    </div>
                   </div>
-                  <div class="detail-item" *ngIf="notification.metadata.edited" class="edited">
+                  <div class="detail-item" *ngIf="notification.metadata.edited" class="status edited">
                     <i class="fas fa-edit"></i>
-                    <span>Horário alterado</span>
+                    <div class="detail-content">
+                      <strong>Status:</strong>
+                      <span class="status-text edited">Horário alterado</span>
+                    </div>
+                  </div>
+                  <div class="detail-item" *ngIf="notification.metadata.reason">
+                    <i class="fas fa-info-circle"></i>
+                    <div class="detail-content">
+                      <strong>Motivo:</strong>
+                      <span>{{ notification.metadata.reason }}</span>
+                    </div>
                   </div>
                 </div>
 
                 <!-- Quick Actions -->
-                <div class="notification-actions" *ngIf="notification.actions && notification.actions.length > 0">
+                <div class="notification-actions" *ngIf="notification.actions && notification.actions.length > 0 && notification.type !== 'message'">
                   <button
                     class="action-btn"
                     *ngFor="let action of notification.actions"
@@ -261,6 +304,565 @@ interface NotificationAction {
             Excluir
           </button>
         </div>
+
+        <!-- Review Modal -->
+        <app-review-modal
+          [show]="showReviewModal"
+          [reviewData]="reviewData"
+          (close)="closeReviewModal()"
+          (submit)="submitReview($event)">
+        </app-review-modal>
+
+        <!-- Details Modal -->
+        <div class="details-modal-overlay" *ngIf="showDetailsModal" (click)="closeDetailsModal()">
+          <div class="details-modal" (click)="$event.stopPropagation()">
+            <div class="details-modal-header">
+              <div class="modal-icon">
+                <i [class]="getNotificationIcon(selectedNotificationDetails?.type || 'system')"></i>
+              </div>
+              <div class="modal-title-section">
+                <h3>{{ selectedNotificationDetails?.title || 'Detalhes da Notificação' }}</h3>
+                <p class="modal-subtitle">{{ getNotificationTypeText(selectedNotificationDetails?.type) }}</p>
+              </div>
+              <button type="button" (click)="closeDetailsModal()" class="btn-close" title="Fechar">
+                <i class="fas fa-times"></i>
+              </button>
+            </div>
+
+            <div class="details-modal-content">
+              <!-- Message Section -->
+              <div class="detail-section">
+                <h4>
+                  <i class="fas fa-comment"></i>
+                  Mensagem
+                </h4>
+                <div class="message-content">
+                  <p>{{ selectedNotificationDetails?.message }}</p>
+                </div>
+              </div>
+
+              <!-- Metadata Section -->
+              <div class="detail-section" *ngIf="selectedNotificationDetails?.metadata">
+                <h4>
+                  <i class="fas fa-info-circle"></i>
+                  Informações Detalhadas
+                </h4>
+                <div class="metadata-grid">
+                  <div class="metadata-item" *ngIf="selectedNotificationDetails.metadata.hairdresser">
+                    <div class="metadata-icon">
+                      <i class="fas fa-user-tie"></i>
+                    </div>
+                    <div class="metadata-content">
+                      <strong>Cabeleireiro</strong>
+                      <span>{{ selectedNotificationDetails.metadata.hairdresser }}</span>
+                    </div>
+                  </div>
+
+                  <div class="metadata-item" *ngIf="selectedNotificationDetails.metadata.service">
+                    <div class="metadata-icon">
+                      <i class="fas fa-cut"></i>
+                    </div>
+                    <div class="metadata-content">
+                      <strong>Serviço</strong>
+                      <span>{{ selectedNotificationDetails.metadata.service }}</span>
+                    </div>
+                  </div>
+
+                  <div class="metadata-item" *ngIf="selectedNotificationDetails.metadata.date">
+                    <div class="metadata-icon">
+                      <i class="fas fa-calendar"></i>
+                    </div>
+                    <div class="metadata-content">
+                      <strong>Data</strong>
+                      <span>{{ formatNotificationDate(selectedNotificationDetails.metadata.date) }}</span>
+                    </div>
+                  </div>
+
+                  <div class="metadata-item" *ngIf="selectedNotificationDetails.metadata.time">
+                    <div class="metadata-icon">
+                      <i class="fas fa-clock"></i>
+                    </div>
+                    <div class="metadata-content">
+                      <strong>Horário</strong>
+                      <span>{{ selectedNotificationDetails.metadata.time }}</span>
+                    </div>
+                  </div>
+
+                  <div class="metadata-item" *ngIf="selectedNotificationDetails.metadata.price">
+                    <div class="metadata-icon">
+                      <i class="fas fa-dollar-sign"></i>
+                    </div>
+                    <div class="metadata-content">
+                      <strong>Preço</strong>
+                      <span class="price-highlight">CVE {{ selectedNotificationDetails.metadata.price }}</span>
+                    </div>
+                  </div>
+
+                  <div class="metadata-item" *ngIf="selectedNotificationDetails.metadata.discount">
+                    <div class="metadata-icon">
+                      <i class="fas fa-tags"></i>
+                    </div>
+                    <div class="metadata-content">
+                      <strong>Desconto</strong>
+                      <span class="discount-highlight">{{ selectedNotificationDetails.metadata.discount }}%</span>
+                    </div>
+                  </div>
+
+                  <div class="metadata-item" *ngIf="selectedNotificationDetails.metadata.reason">
+                    <div class="metadata-icon">
+                      <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                    <div class="metadata-content">
+                      <strong>Motivo</strong>
+                      <span>{{ selectedNotificationDetails.metadata.reason }}</span>
+                    </div>
+                  </div>
+
+                  <div class="metadata-item" *ngIf="selectedNotificationDetails.metadata.validUntil">
+                    <div class="metadata-icon">
+                      <i class="fas fa-hourglass-end"></i>
+                    </div>
+                    <div class="metadata-content">
+                      <strong>Válido até</strong>
+                      <span>{{ formatNotificationDate(selectedNotificationDetails.metadata.validUntil) }}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Status Section -->
+              <div class="detail-section">
+                <h4>
+                  <i class="fas fa-chart-line"></i>
+                  Status da Notificação
+                </h4>
+                <div class="status-info">
+                  <div class="status-item">
+                    <span class="status-label">Prioridade:</span>
+                    <span class="status-value" [class]="selectedNotificationDetails?.priority">
+                      {{ getPriorityText(selectedNotificationDetails?.priority) }}
+                    </span>
+                  </div>
+                  <div class="status-item">
+                    <span class="status-label">Status:</span>
+                    <span class="status-value" [class]="selectedNotificationDetails?.read ? 'read' : 'unread'">
+                      {{ selectedNotificationDetails?.read ? 'Lida' : 'Não lida' }}
+                    </span>
+                  </div>
+                  <div class="status-item">
+                    <span class="status-label">Recebida em:</span>
+                    <span class="status-value">{{ formatTime(selectedNotificationDetails?.timestamp) }}</span>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+            <div class="details-modal-actions">
+              <button type="button" (click)="closeDetailsModal()" class="btn-secondary">
+                <i class="fas fa-times"></i>
+                Fechar
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Reschedule Modal -->
+        <div class="reschedule-modal-overlay" *ngIf="showRescheduleModal" (click)="closeRescheduleModal()">
+          <div class="reschedule-modal" (click)="$event.stopPropagation()">
+            <div class="reschedule-modal-header">
+              <div class="modal-icon">
+                <i class="fas fa-calendar-alt"></i>
+              </div>
+              <div class="modal-title-section">
+                <h3>Reagendar Agendamento</h3>
+                <p class="modal-subtitle">Solicite uma nova data e horário</p>
+              </div>
+              <button type="button" (click)="closeRescheduleModal()" class="btn-close" title="Fechar">
+                <i class="fas fa-times"></i>
+              </button>
+            </div>
+
+            <div class="reschedule-modal-content">
+              <!-- Current Appointment Info -->
+              <div class="current-appointment">
+                <h4>
+                  <i class="fas fa-info-circle"></i>
+                  Agendamento Atual
+                </h4>
+                <div class="appointment-info">
+                  <div class="info-row">
+                    <i class="fas fa-user-tie"></i>
+                    <span><strong>Cabeleireiro:</strong> {{ rescheduleData.hairdresser }}</span>
+                  </div>
+                  <div class="info-row">
+                    <i class="fas fa-cut"></i>
+                    <span><strong>Serviço:</strong> {{ rescheduleData.service }}</span>
+                  </div>
+                  <div class="info-row">
+                    <i class="fas fa-calendar"></i>
+                    <span><strong>Data Atual:</strong> {{ formatNotificationDate(rescheduleData.originalDate) }}</span>
+                  </div>
+                  <div class="info-row">
+                    <i class="fas fa-clock"></i>
+                    <span><strong>Horário Atual:</strong> {{ rescheduleData.originalTime }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- New Schedule Form -->
+              <div class="reschedule-form">
+                <h4>
+                  <i class="fas fa-calendar-plus"></i>
+                  Nova Data e Horário
+                </h4>
+
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label for="newDate">
+                      <i class="fas fa-calendar"></i>
+                      Nova Data
+                    </label>
+                    <input
+                      id="newDate"
+                      type="date"
+                      [(ngModel)]="rescheduleData.newDate"
+                      [min]="getMinDate()"
+                      class="form-input">
+                  </div>
+
+                  <div class="form-group">
+                    <label for="newTime">
+                      <i class="fas fa-clock"></i>
+                      Novo Horário
+                    </label>
+                    <input
+                      id="newTime"
+                      type="time"
+                      [(ngModel)]="rescheduleData.newTime"
+                      class="form-input">
+                  </div>
+
+                  <div class="form-group full-width">
+                    <label for="reason">
+                      <i class="fas fa-comment"></i>
+                      Motivo do Reagendamento (opcional)
+                    </label>
+                    <textarea
+                      id="reason"
+                      [(ngModel)]="rescheduleData.reason"
+                      placeholder="Explique o motivo do reagendamento..."
+                      rows="3"
+                      maxlength="200"
+                      class="form-input">
+                    </textarea>
+                    <small class="char-count">{{ rescheduleData.reason.length || 0 }}/200</small>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Notice -->
+              <div class="reschedule-notice">
+                <i class="fas fa-exclamation-triangle"></i>
+                <p>A solicitação será enviada ao cabeleireiro para aprovação. Você será notificado assim que houver uma resposta.</p>
+              </div>
+            </div>
+
+            <div class="reschedule-modal-actions">
+              <button type="button" (click)="closeRescheduleModal()" class="btn-secondary">
+                <i class="fas fa-times"></i>
+                Cancelar
+              </button>
+              <button
+                type="button"
+                (click)="submitReschedule()"
+                class="btn-primary"
+                [disabled]="!canSubmitReschedule()">
+                <i class="fas fa-paper-plane"></i>
+                Solicitar Reagendamento
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Reminder Modal -->
+        <div class="reminder-modal-overlay" *ngIf="showReminderModal" (click)="closeReminderModal()">
+          <div class="reminder-modal" (click)="$event.stopPropagation()">
+            <div class="reminder-modal-header">
+              <div class="modal-icon">
+                <i class="fas fa-clock"></i>
+              </div>
+              <div class="modal-title-section">
+                <h3>Configurar Lembrete</h3>
+                <p class="modal-subtitle">Defina quando quer ser lembrado</p>
+              </div>
+              <button type="button" (click)="closeReminderModal()" class="btn-close" title="Fechar">
+                <i class="fas fa-times"></i>
+              </button>
+            </div>
+
+            <div class="reminder-modal-content">
+              <div class="reminder-form">
+                <div class="form-group">
+                  <label for="reminderMinutes">
+                    <i class="fas fa-clock"></i>
+                    Lembrar em
+                  </label>
+                  <select
+                    id="reminderMinutes"
+                    [(ngModel)]="reminderData.minutes"
+                    class="form-input">
+                    <option [ngValue]="15">15 minutos</option>
+                    <option [ngValue]="30">30 minutos</option>
+                    <option [ngValue]="60">1 hora</option>
+                    <option [ngValue]="120">2 horas</option>
+                    <option [ngValue]="240">4 horas</option>
+                    <option [ngValue]="480">8 horas</option>
+                    <option [ngValue]="1440">1 dia</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="reminderMessage">
+                    <i class="fas fa-comment"></i>
+                    Mensagem personalizada (opcional)
+                  </label>
+                  <textarea
+                    id="reminderMessage"
+                    [(ngModel)]="reminderData.message"
+                    placeholder="Digite uma mensagem personalizada..."
+                    rows="3"
+                    maxlength="100"
+                    class="form-input">
+                  </textarea>
+                  <small class="char-count">{{ reminderData.message.length || 0 }}/100</small>
+                </div>
+              </div>
+
+              <div class="reminder-preview">
+                <h4>
+                  <i class="fas fa-eye"></i>
+                  Prévia do Lembrete
+                </h4>
+                <div class="preview-card">
+                  <div class="preview-time">
+                    <i class="fas fa-bell"></i>
+                    Em {{ reminderData.minutes }} minutos
+                  </div>
+                  <div class="preview-message">
+                    {{ reminderData.message || 'Lembrete: Você tem um agendamento marcado!' }}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="reminder-modal-actions">
+              <button type="button" (click)="closeReminderModal()" class="btn-secondary">
+                <i class="fas fa-times"></i>
+                Cancelar
+              </button>
+              <button type="button" (click)="submitReminder()" class="btn-primary">
+                <i class="fas fa-bell"></i>
+                Configurar Lembrete
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Calendar Modal -->
+        <div class="calendar-modal-overlay" *ngIf="showCalendarModal" (click)="closeCalendarModal()">
+          <div class="calendar-modal" (click)="$event.stopPropagation()">
+            <div class="calendar-modal-header">
+              <div class="modal-icon">
+                <i class="fas fa-calendar-plus"></i>
+              </div>
+              <div class="modal-title-section">
+                <h3>Adicionar ao Calendário</h3>
+                <p class="modal-subtitle">Evento adicionado com sucesso!</p>
+              </div>
+              <button type="button" (click)="closeCalendarModal()" class="btn-close" title="Fechar">
+                <i class="fas fa-times"></i>
+              </button>
+            </div>
+
+            <div class="calendar-modal-content">
+              <div class="calendar-success">
+                <div class="success-icon">
+                  <i class="fas fa-check-circle"></i>
+                </div>
+                <h4>Evento Adicionado!</h4>
+                <p>Seu agendamento foi adicionado ao calendário com sucesso.</p>
+
+                <div class="event-details">
+                  <div class="event-item">
+                    <i class="fas fa-calendar"></i>
+                    <span><strong>Data:</strong> {{ formatNotificationDate(calendarData.date) }}</span>
+                  </div>
+                  <div class="event-item">
+                    <i class="fas fa-clock"></i>
+                    <span><strong>Horário:</strong> {{ calendarData.time }}</span>
+                  </div>
+                  <div class="event-item">
+                    <i class="fas fa-tag"></i>
+                    <span><strong>Título:</strong> {{ calendarData.title }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="calendar-modal-actions">
+              <button type="button" (click)="closeCalendarModal()" class="btn-primary">
+                <i class="fas fa-check"></i>
+                Entendi
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Confirmation Modal -->
+        <div class="confirmation-modal-overlay" *ngIf="showConfirmationModal" (click)="closeConfirmationModal()">
+          <div class="confirmation-modal" (click)="$event.stopPropagation()">
+            <div class="confirmation-modal-header">
+              <div class="modal-icon">
+                <i class="fas fa-question-circle"></i>
+              </div>
+              <div class="modal-title-section">
+                <h3>{{ confirmationData.title }}</h3>
+                <p class="modal-subtitle">Confirme sua ação</p>
+              </div>
+              <button type="button" (click)="closeConfirmationModal()" class="btn-close" title="Fechar">
+                <i class="fas fa-times"></i>
+              </button>
+            </div>
+
+            <div class="confirmation-modal-content">
+              <div class="confirmation-message">
+                <p>{{ confirmationData.message }}</p>
+              </div>
+            </div>
+
+            <div class="confirmation-modal-actions">
+              <button type="button" (click)="closeConfirmationModal()" class="btn-secondary">
+                <i class="fas fa-times"></i>
+                {{ confirmationData.cancelText }}
+              </button>
+              <button type="button" (click)="executeConfirmation()" class="btn-primary">
+                <i class="fas fa-check"></i>
+                {{ confirmationData.confirmText }}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Discount Modal -->
+        <div class="discount-modal-overlay" *ngIf="showDiscountModal" (click)="closeDiscountModal()">
+          <div class="discount-modal" (click)="$event.stopPropagation()">
+            <div class="discount-modal-header">
+              <div class="modal-icon">
+                <i class="fas fa-tags"></i>
+              </div>
+              <div class="modal-title-section">
+                <h3>Detalhes do Desconto</h3>
+                <p class="modal-subtitle">Código de desconto especial</p>
+              </div>
+              <button type="button" (click)="closeDiscountModal()" class="btn-close" title="Fechar">
+                <i class="fas fa-times"></i>
+              </button>
+            </div>
+
+            <div class="discount-modal-content">
+              <div class="discount-card">
+                <div class="discount-percentage">
+                  <span class="percentage">{{ discountData.percentage }}%</span>
+                  <span class="off">OFF</span>
+                </div>
+
+                <div class="discount-code-section">
+                  <h4>Código do Desconto</h4>
+                  <div class="code-display">
+                    <span class="code">{{ discountData.code }}</span>
+                    <button class="copy-btn" (click)="copyDiscountCode()">
+                      <i class="fas fa-copy"></i>
+                      Copiar
+                    </button>
+                  </div>
+                </div>
+
+                <div class="discount-details">
+                  <div class="detail-row">
+                    <i class="fas fa-calendar"></i>
+                    <span><strong>Válido até:</strong> {{ formatNotificationDate(discountData.validUntil) }}</span>
+                  </div>
+                  <div class="detail-row">
+                    <i class="fas fa-info-circle"></i>
+                    <span><strong>Condições:</strong> {{ discountData.conditions }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="discount-modal-actions">
+              <button type="button" (click)="closeDiscountModal()" class="btn-secondary">
+                <i class="fas fa-times"></i>
+                Fechar
+              </button>
+              <button type="button" (click)="useDiscount()" class="btn-primary">
+                <i class="fas fa-tag"></i>
+                Usar Desconto
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Gift Modal -->
+        <div class="gift-modal-overlay" *ngIf="showGiftModal" (click)="closeGiftModal()">
+          <div class="gift-modal" (click)="$event.stopPropagation()">
+            <div class="gift-modal-header">
+              <div class="modal-icon">
+                <i class="fas fa-gift"></i>
+              </div>
+              <div class="modal-title-section">
+                <h3>Presente Especial</h3>
+                <p class="modal-subtitle">Agende seu tratamento grátis</p>
+              </div>
+              <button type="button" (click)="closeGiftModal()" class="btn-close" title="Fechar">
+                <i class="fas fa-times"></i>
+              </button>
+            </div>
+
+            <div class="gift-modal-content">
+              <div class="gift-card">
+                <div class="gift-icon">
+                  <i class="fas fa-gift"></i>
+                </div>
+
+                <h4>{{ giftData.giftName }}</h4>
+                <p>{{ giftData.description }}</p>
+
+                <div class="gift-validity">
+                  <i class="fas fa-clock"></i>
+                  <span>Válido até {{ formatNotificationDate(giftData.validUntil) }}</span>
+                </div>
+              </div>
+
+              <div class="gift-notice">
+                <i class="fas fa-exclamation-triangle"></i>
+                <p>Este presente é exclusivo para você! Agende agora para garantir seu horário.</p>
+              </div>
+            </div>
+
+            <div class="gift-modal-actions">
+              <button type="button" (click)="closeGiftModal()" class="btn-secondary">
+                <i class="fas fa-times"></i>
+                Depois
+              </button>
+              <button type="button" (click)="scheduleGift()" class="btn-primary">
+                <i class="fas fa-calendar-plus"></i>
+                Agendar Agora
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   `,
@@ -276,6 +878,76 @@ export class ClientNotificationsComponent implements OnInit, OnDestroy {
   showMenu: boolean = false;
   selectedNotification: NotificationItem | null = null;
   menuPosition = { x: 0, y: 0 };
+
+  // Review modal properties
+  showReviewModal = false;
+  reviewData = {
+    hairdresserName: '',
+    serviceName: '',
+    appointmentDate: '',
+    rating: 0,
+    comment: '',
+    wouldRecommend: false
+  };
+
+  // Details modal properties
+  showDetailsModal = false;
+  selectedNotificationDetails: any = null;
+
+  // Reschedule modal properties
+  showRescheduleModal = false;
+  rescheduleData = {
+    originalDate: '',
+    originalTime: '',
+    newDate: '',
+    newTime: '',
+    reason: '',
+    hairdresser: '',
+    service: ''
+  };
+
+  // Reminder modal properties
+  showReminderModal = false;
+  reminderData = {
+    minutes: 60,
+    message: ''
+  };
+
+  // Calendar modal properties
+  showCalendarModal = false;
+  calendarData = {
+    title: '',
+    date: '',
+    time: '',
+    description: ''
+  };
+
+  // Confirmation modal properties
+  showConfirmationModal = false;
+  confirmationData = {
+    title: '',
+    message: '',
+    action: '',
+    confirmText: 'Confirmar',
+    cancelText: 'Cancelar'
+  };
+
+  // Discount modal properties
+  showDiscountModal = false;
+  discountData = {
+    code: '',
+    percentage: 0,
+    validUntil: '',
+    conditions: ''
+  };
+
+  // Gift modal properties
+  showGiftModal = false;
+  giftData = {
+    giftName: '',
+    validUntil: '',
+    description: ''
+  };
 
   private subs: Subscription[] = [];
   private currentClientName: string = '';
@@ -416,8 +1088,7 @@ export class ClientNotificationsComponent implements OnInit, OnDestroy {
         priority: 'urgent',
         category: 'appointments',
         actions: [
-          { label: 'Reagendar Agora', action: 'reschedule', icon: 'fas fa-calendar-alt', primary: true },
-          { label: 'Ver Outros Horários', action: 'browse', icon: 'fas fa-search' }
+          { label: 'Reagendar Agora', action: 'reschedule', icon: 'fas fa-calendar-alt', primary: true }
         ],
         metadata: {
           hairdresser: 'Carlos Oliveira',
@@ -472,26 +1143,7 @@ export class ClientNotificationsComponent implements OnInit, OnDestroy {
           clientName: this.currentClientName
         }
       },
-      {
-        id: '7',
-        type: 'message',
-        title: '💬 Mensagem de João Santos',
-        message: 'Olá! Seu penteado ficou incrível! Que tal agendarmos a manutenção para daqui 2 meses?',
-        timestamp: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3), // 3 days ago
-        read: true,
-        priority: 'low',
-        category: 'messages',
-        actions: [
-          { label: 'Responder', action: 'reply', icon: 'fas fa-reply', primary: true },
-          { label: 'Agendar Manutenção', action: 'schedule', icon: 'fas fa-calendar-plus' }
-        ],
-        metadata: {
-          hairdresser: 'João Santos',
-          conversationId: 'conv_123',
-          unreadCount: 1,
-          clientName: this.currentClientName
-        }
-      },
+      // Removida notificação de mensagem conforme solicitado
       {
         id: '8',
         type: 'system',
@@ -721,23 +1373,372 @@ export class ClientNotificationsComponent implements OnInit, OnDestroy {
     this.selectedNotification = null;
   }
 
+  // Review Modal Methods
+  openReviewModal(notification: NotificationItem): void {
+    if (notification.metadata) {
+      this.reviewData = {
+        hairdresserName: notification.metadata.hairdresser || '',
+        serviceName: notification.metadata.service || '',
+        appointmentDate: notification.metadata.date || '',
+        rating: 0,
+        comment: '',
+        wouldRecommend: false
+      };
+      this.showReviewModal = true;
+    }
+  }
+
+  closeReviewModal(): void {
+    this.showReviewModal = false;
+    this.reviewData = {
+      hairdresserName: '',
+      serviceName: '',
+      appointmentDate: '',
+      rating: 0,
+      comment: '',
+      wouldRecommend: false
+    };
+  }
+
+  // Details Modal Methods
+  openDetailsModal(notification: NotificationItem): void {
+    this.selectedNotificationDetails = notification;
+    this.showDetailsModal = true;
+  }
+
+  closeDetailsModal(): void {
+    this.showDetailsModal = false;
+    this.selectedNotificationDetails = null;
+  }
+
+  getNotificationTypeText(type: string): string {
+    const types: { [key: string]: string } = {
+      'appointment': 'Agendamento',
+      'reminder': 'Lembrete',
+      'promotion': 'Promoção',
+      'message': 'Mensagem',
+      'system': 'Sistema',
+      'review': 'Avaliação'
+    };
+    return types[type] || 'Notificação';
+  }
+
+  submitReview(reviewData: any): void {
+    // Salvar avaliação no serviço de dados
+    console.log('Avaliação enviada:', reviewData);
+
+    // Criar notificação de confirmação
+    const confirmationNotification: NotificationItem = {
+      id: Date.now().toString(),
+      type: 'system',
+      title: '✅ Avaliação Enviada',
+      message: `Obrigado pela sua avaliação de ${reviewData.rating} estrelas para ${reviewData.hairdresserName}!`,
+      timestamp: new Date(),
+      read: false,
+      priority: 'medium',
+      category: 'system'
+    };
+
+    this.notifications.unshift(confirmationNotification);
+    this.filterNotifications();
+
+    // Fechar modal
+    this.closeReviewModal();
+
+    alert('🎉 Avaliação enviada com sucesso! Obrigado pelo feedback.');
+  }
+
   executeAction(action: NotificationAction, notification: NotificationItem): void {
     console.log('Executing action:', action.action, 'for notification:', notification.id);
 
     switch (action.action) {
       case 'view':
-        // Navigate to relevant page
+        this.viewAppointmentDetails(notification);
         break;
       case 'reschedule':
-        // Open reschedule modal
+        this.rescheduleAppointment(notification);
         break;
       case 'review':
-        // Open review modal
+        this.openReviewModal(notification);
         break;
       case 'reply':
-        // Navigate to chat
+        this.openChat(notification);
+        break;
+      case 'schedule':
+        this.scheduleNewAppointment(notification);
+        break;
+      case 'calendar':
+        this.addToCalendar(notification);
+        break;
+      case 'accept':
+        this.acceptReschedule(notification);
+        break;
+      case 'use':
+        this.usePromotion(notification);
+        break;
+      case 'details':
+        this.viewPromotionDetails(notification);
+        break;
+      case 'remind':
+        this.setReminder(notification);
         break;
     }
+  }
+
+  // Action Implementations
+  viewAppointmentDetails(notification: NotificationItem): void {
+    this.openDetailsModal(notification);
+  }
+
+  rescheduleAppointment(notification: NotificationItem): void {
+    if (notification.metadata) {
+      this.rescheduleData = {
+        originalDate: notification.metadata.date || '',
+        originalTime: notification.metadata.time || '',
+        newDate: '',
+        newTime: '',
+        reason: '',
+        hairdresser: notification.metadata.hairdresser || '',
+        service: notification.metadata.service || ''
+      };
+      this.showRescheduleModal = true;
+    }
+  }
+
+  // Reschedule Modal Methods
+  closeRescheduleModal(): void {
+    this.showRescheduleModal = false;
+    this.rescheduleData = {
+      originalDate: '',
+      originalTime: '',
+      newDate: '',
+      newTime: '',
+      reason: '',
+      hairdresser: '',
+      service: ''
+    };
+  }
+
+  canSubmitReschedule(): boolean {
+    return !!(this.rescheduleData.newDate && this.rescheduleData.newTime);
+  }
+
+  submitReschedule(): void {
+    if (!this.canSubmitReschedule()) return;
+
+    // Criar solicitação de reagendamento
+    const rescheduleRequest = {
+      originalAppointment: {
+        date: this.rescheduleData.originalDate,
+        time: this.rescheduleData.originalTime,
+        hairdresser: this.rescheduleData.hairdresser,
+        service: this.rescheduleData.service
+      },
+      newDate: this.rescheduleData.newDate,
+      newTime: this.rescheduleData.newTime,
+      reason: this.rescheduleData.reason || 'Cliente solicitou reagendamento'
+    };
+
+    console.log('Reagendamento solicitado:', rescheduleRequest);
+
+    // Criar notificação de confirmação
+    const confirmationNotification: NotificationItem = {
+      id: Date.now().toString(),
+      type: 'system',
+      title: '📅 Solicitação de Reagendamento Enviada',
+      message: `Sua solicitação de reagendamento para ${this.rescheduleData.hairdresser} foi enviada. Aguarde a confirmação.`,
+      timestamp: new Date(),
+      read: false,
+      priority: 'medium',
+      category: 'system'
+    };
+
+    this.notifications.unshift(confirmationNotification);
+    this.filterNotifications();
+
+    // Fechar modal
+    this.closeRescheduleModal();
+
+    alert('✅ Solicitação de reagendamento enviada! Aguarde confirmação do cabeleireiro.');
+  }
+
+  getMinDate(): string {
+    const today = new Date();
+    return today.toISOString().split('T')[0];
+  }
+
+  // Reminder Modal Methods
+  openReminderModal(notification: NotificationItem): void {
+    this.reminderData = {
+      minutes: 60,
+      message: `Lembrete: ${notification.title}`
+    };
+    this.showReminderModal = true;
+  }
+
+  closeReminderModal(): void {
+    this.showReminderModal = false;
+    this.reminderData = {
+      minutes: 60,
+      message: ''
+    };
+  }
+
+  submitReminder(): void {
+    console.log('Lembrete configurado:', this.reminderData);
+    alert(`⏰ Lembrete configurado para daqui ${this.reminderData.minutes} minutos!`);
+    this.closeReminderModal();
+  }
+
+  // Calendar Modal Methods
+  openCalendarModal(notification: NotificationItem): void {
+    if (notification.metadata) {
+      this.calendarData = {
+        title: `${notification.metadata.service} com ${notification.metadata.hairdresser}`,
+        date: notification.metadata.date || '',
+        time: notification.metadata.time || '',
+        description: `Agendamento no salão de cabeleireiro - ${notification.metadata.notes || ''}`
+      };
+      this.showCalendarModal = true;
+    }
+  }
+
+  closeCalendarModal(): void {
+    this.showCalendarModal = false;
+    this.calendarData = {
+      title: '',
+      date: '',
+      time: '',
+      description: ''
+    };
+  }
+
+  // Confirmation Modal Methods
+  openConfirmationModal(title: string, message: string, action: string, confirmText = 'Confirmar', cancelText = 'Cancelar'): void {
+    this.confirmationData = {
+      title,
+      message,
+      action,
+      confirmText,
+      cancelText
+    };
+    this.showConfirmationModal = true;
+  }
+
+  closeConfirmationModal(): void {
+    this.showConfirmationModal = false;
+    this.confirmationData = {
+      title: '',
+      message: '',
+      action: '',
+      confirmText: 'Confirmar',
+      cancelText: 'Cancelar'
+    };
+  }
+
+  executeConfirmation(): void {
+    console.log('Confirmação executada:', this.confirmationData.action);
+    alert('✅ Ação confirmada com sucesso!');
+    this.closeConfirmationModal();
+  }
+
+  // Discount Modal Methods
+  openDiscountModal(notification: NotificationItem): void {
+    if (notification.metadata) {
+      this.discountData = {
+        code: notification.metadata.code || 'DESCONTO30',
+        percentage: notification.metadata.discount || 30,
+        validUntil: notification.metadata.validUntil || '',
+        conditions: notification.metadata.conditions || 'Aplicam-se termos e condições'
+      };
+      this.showDiscountModal = true;
+    }
+  }
+
+  closeDiscountModal(): void {
+    this.showDiscountModal = false;
+    this.discountData = {
+      code: '',
+      percentage: 0,
+      validUntil: '',
+      conditions: ''
+    };
+  }
+
+  copyDiscountCode(): void {
+    navigator.clipboard.writeText(this.discountData.code);
+    alert('📋 Código copiado para a área de transferência!');
+  }
+
+  useDiscount(): void {
+    console.log('Desconto usado:', this.discountData.code);
+    alert(`🎉 Desconto de ${this.discountData.percentage}% aplicado!`);
+    this.closeDiscountModal();
+  }
+
+  // Gift Modal Methods
+  openGiftModal(notification: NotificationItem): void {
+    if (notification.metadata) {
+      this.giftData = {
+        giftName: notification.metadata.gift || 'Tratamento Facial Grátis',
+        validUntil: notification.metadata.validUntil || '',
+        description: notification.metadata.description || 'Presente especial para clientes fiéis'
+      };
+      this.showGiftModal = true;
+    }
+  }
+
+  closeGiftModal(): void {
+    this.showGiftModal = false;
+    this.giftData = {
+      giftName: '',
+      validUntil: '',
+      description: ''
+    };
+  }
+
+  scheduleGift(): void {
+    console.log('Agendamento de presente:', this.giftData);
+    alert('🎁 Agendamento do presente realizado com sucesso!');
+    this.closeGiftModal();
+  }
+
+  openChat(notification: NotificationItem): void {
+    if (notification.metadata?.hairdresser) {
+      // Simular abertura do chat
+      alert(`💬 Abrindo chat com ${notification.metadata.hairdresser}...`);
+      console.log('Abrir chat com:', notification.metadata.hairdresser);
+    }
+  }
+
+  scheduleNewAppointment(notification: NotificationItem): void {
+    this.openGiftModal(notification);
+  }
+
+  addToCalendar(notification: NotificationItem): void {
+    this.openCalendarModal(notification);
+  }
+
+  acceptReschedule(notification: NotificationItem): void {
+    this.openConfirmationModal(
+      'Aceitar Reagendamento',
+      'Deseja aceitar o novo horário proposto pelo cabeleireiro?',
+      'accept_reschedule',
+      'Aceitar',
+      'Cancelar'
+    );
+  }
+
+  usePromotion(notification: NotificationItem): void {
+    this.openDiscountModal(notification);
+  }
+
+  viewPromotionDetails(notification: NotificationItem): void {
+    this.openDiscountModal(notification);
+  }
+
+  setReminder(notification: NotificationItem): void {
+    this.openReminderModal(notification);
   }
 
   // Utility Methods
@@ -775,6 +1776,16 @@ export class ClientNotificationsComponent implements OnInit, OnDestroy {
     if (hours < 24) return `${hours}h`;
     if (days < 7) return `${days}d`;
     return timestamp.toLocaleDateString('pt-PT');
+  }
+
+  formatNotificationDate(dateStr: string): string {
+    if (!dateStr) return '';
+    try {
+      const date = new Date(dateStr);
+      return date.toLocaleDateString('pt-PT');
+    } catch (e) {
+      return dateStr;
+    }
   }
 
   getEmptyStateTitle(): string {
@@ -819,7 +1830,7 @@ export class ClientNotificationsComponent implements OnInit, OnDestroy {
   }
 
   private addRandomNotification(): void {
-    const types: NotificationItem['type'][] = ['appointment', 'promotion', 'message', 'reminder'];
+    const types: NotificationItem['type'][] = ['appointment', 'promotion', 'reminder'];
     const randomType = types[Math.floor(Math.random() * types.length)];
 
     const newNotification: NotificationItem = {
