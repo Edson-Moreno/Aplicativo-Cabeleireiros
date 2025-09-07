@@ -79,6 +79,7 @@ interface Service {
                   name="date"
                   required
                   #dateInput="ngModel"
+                  (change)="onDateChange()"
                 />
                 <div class="date-info" *ngIf="bookingData.date">
                   <span class="selected-date">{{ formatSelectedDate() }}</span>
@@ -217,6 +218,7 @@ export class AppointmentBookingComponent implements OnInit {
       this.loadAvailableServices();
       this.bookingData = { date: '', time: '', notes: '' };
       this.selectedService = null;
+      this.availableTimes = [];
     }
   }
 
@@ -242,11 +244,24 @@ export class AppointmentBookingComponent implements OnInit {
   selectService(service: Service) {
     this.selectedService = service;
     this.bookingData.time = ''; // Reset time when service changes
+    this.generateAvailableTimes(); // Generate times when service changes
   }
 
   selectTime(time: string) {
     if (!this.isTimeBooked(time)) {
       this.bookingData.time = time;
+    }
+  }
+
+  onDateChange() {
+    // Reset selected time when date changes
+    this.bookingData.time = '';
+
+    // Generate available times when date changes and date is available
+    if (this.bookingData.date && this.isDateAvailable()) {
+      this.generateAvailableTimes();
+    } else {
+      this.availableTimes = [];
     }
   }
 
@@ -256,7 +271,13 @@ export class AppointmentBookingComponent implements OnInit {
     const selectedDate = new Date(this.bookingData.date);
     const dayOfWeek = selectedDate.toLocaleDateString('pt-BR', { weekday: 'long' });
 
-    return this.selectedHairdresser.availability.includes(dayOfWeek);
+    // Use the same logic as the profile component
+    return this.selectedHairdresser.availability?.includes(dayOfWeek) || false;
+  }
+
+  // Helper method to check availability for a specific day (same as profile component)
+  isDayAvailable(dayName: string): boolean {
+    return this.selectedHairdresser?.availability?.includes(dayName) || false;
   }
 
   isTimeBooked(time: string): boolean {

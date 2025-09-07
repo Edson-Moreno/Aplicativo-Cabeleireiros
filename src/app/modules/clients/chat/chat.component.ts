@@ -149,7 +149,7 @@ interface QuickMessage {
                 <span></span>
                 <span></span>
               </div>
-              <span class="typing-text">{{ activeParticipant?.name }} está digitando...</span>
+              <span class="typing-text">Você está digitando...</span>
             </div>
           </div>
 
@@ -388,6 +388,15 @@ export class ClientChatComponent implements OnInit, OnDestroy {
       })
     );
 
+    // Listen for chat target changes (when user navigates from My Hairdressers)
+    this.subs.push(
+      this.dataService.chatTarget$.subscribe(target => {
+        if (target) {
+          this.openConversationFromTarget(target);
+        }
+      })
+    );
+
     // Simulate typing indicator
     this.simulateTyping();
   }
@@ -401,14 +410,43 @@ export class ClientChatComponent implements OnInit, OnDestroy {
 
   // Data Loading
   private loadHairdressers(): void {
-    const users = this.dataService.getChatUsers();
-    this.hairdressers = (users?.hairdressers || []).map((h: any) => ({
+    // Use the same hairdressers data as My Hairdressers component
+    const chatUsers = this.dataService.getChatUsers();
+    const baseHairdressers = (chatUsers?.hairdressers || []).map((h: any) => ({
       id: h.id,
       name: h.name,
       role: 'hairdresser' as const,
       specialty: this.getRandomSpecialty(),
       rating: Math.floor(Math.random() * 2) + 4 // 4-5 stars
     }));
+
+    // Add hairdressers from appointments (those that appear in My Hairdressers)
+    const appointments = this.dataService.getAppointments();
+    const appointmentHairdressers = new Map();
+
+    appointments.forEach((appointment: any) => {
+      if (appointment.hairdresserId && appointment.hairdresserName) {
+        if (!appointmentHairdressers.has(appointment.hairdresserId)) {
+          appointmentHairdressers.set(appointment.hairdresserId, {
+            id: appointment.hairdresserId,
+            name: appointment.hairdresserName,
+            role: 'hairdresser' as const,
+            specialty: this.getRandomSpecialty(),
+            rating: Math.floor(Math.random() * 2) + 4 // 4-5 stars
+          });
+        }
+      }
+    });
+
+    // Combine both lists and remove duplicates
+    const allHairdressers = [...baseHairdressers];
+    appointmentHairdressers.forEach(hairdresser => {
+      if (!allHairdressers.find(h => h.id === hairdresser.id)) {
+        allHairdressers.push(hairdresser);
+      }
+    });
+
+    this.hairdressers = allHairdressers;
   }
 
   private loadServices(): void {
@@ -417,7 +455,9 @@ export class ClientChatComponent implements OnInit, OnDestroy {
 
   private getRandomSpecialty(): string {
     const specialties = [
-      'Cortes Modernos', 'Coloração', 'Penteados', 'Tratamentos', 'Barba', 'Maquiagem'
+      'Cortes Modernos', 'Coloração Profissional', 'Penteados para Eventos',
+      'Tratamentos Capilares', 'Barba e Bigode', 'Maquiagem', 'Cortes Infantis',
+      'Tratamentos Reconstrutores', 'Penteados Noiva', 'Reflexos e Luzes'
     ];
     return specialties[Math.floor(Math.random() * specialties.length)];
   }
@@ -429,9 +469,12 @@ export class ClientChatComponent implements OnInit, OnDestroy {
 
   // UI Helpers
   getInitials(name: string): string {
-    if (!name) return '?';
-    const parts = name.trim().split(' ').filter(Boolean);
-    return (parts[0][0] + (parts[1] ? parts[1][0] : '')).toUpperCase();
+    if (!name || name.trim() === '') return 'U'; // 'U' for User/Unknown
+    const parts = name.trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return 'U';
+    const first = parts[0][0] || 'U';
+    const second = parts.length > 1 ? parts[1][0] || '' : '';
+    return (first + second).toUpperCase();
   }
 
   getStatusClass(id: string): string {
@@ -525,6 +568,45 @@ export class ClientChatComponent implements OnInit, OnDestroy {
     this.refreshActive(true);
   }
 
+  openConversationFromTarget(target: any): void {
+    if (!target) return;
+
+    // Ensure the target hairdresser exists in our list
+    let participant = this.hairdressers.find(h => h.id === target.id);
+
+    if (!participant) {
+      // If not found, create a participant from the target
+      participant = {
+        id: target.id,
+        name: target.name,
+        role: target.role as 'admin' | 'hairdresser' | 'client',
+        specialty: target.role === 'hairdresser' ? this.getRandomSpecialty() : undefined,
+        rating: target.role === 'hairdresser' ? 4 : undefined
+      };
+
+      // Add to hairdressers list if it's a hairdresser
+      if (target.role === 'hairdresser') {
+        this.hairdressers = [...this.hairdressers, participant];
+      }
+    }
+
+    // Create or get existing conversation
+    const conv = this.dataService.getOrCreateConversationWith(participant);
+
+    // Set as active conversation
+    this.activeConversationId = conv.id;
+    this.activeParticipant = participant;
+
+    // Mark as read
+    this.dataService.markConversationAsRead(conv.id);
+
+    // Refresh messages
+    this.refreshActive(true);
+
+    // Clear the target after opening
+    this.dataService.setChatTarget(null);
+  }
+
   private refreshActive(scroll = false): void {
     const conv = this.conversations.find(c => c.id === this.activeConversationId);
     this.activeMessages = conv ? (conv.conversation || []) : [];
@@ -542,7 +624,8 @@ export class ClientChatComponent implements OnInit, OnDestroy {
     const text = this.composeText.trim();
     if (!text || this.activeConversationId == null) return;
 
-    this.dataService.sendChatMessage(this.activeConversationId, text);
+    // Send message as client (not hairdresser)
+    this.dataService.sendChatMessage(this.activeConversationId, text, 'client');
     this.composeText = '';
     this.refreshActive(true);
     this.showQuickMessages = false;
@@ -571,7 +654,7 @@ export class ClientChatComponent implements OnInit, OnDestroy {
   }
 
   onTyping(): void {
-    // Simulate typing indicator for demo
+    // Show typing indicator when client is typing
     this.isTyping = true;
     if (this.typingTimeout) {
       clearTimeout(this.typingTimeout);

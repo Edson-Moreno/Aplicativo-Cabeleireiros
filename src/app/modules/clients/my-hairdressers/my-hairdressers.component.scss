@@ -268,71 +268,59 @@
       padding: 0.5rem;
       border-radius: 50%;
       transition: all 0.3s ease;
-      color: #d1d5db;
       position: relative;
-    
-      /* Coração vazio mais visível */
-      i.fa-heart-o {
-        color: #9ca3af;
-        text-shadow: 0 0 2px rgba(0, 0, 0, 0.1);
-      }
-    
-      /* Coração cheio */
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
       i.fa-heart {
-        color: #ef4444;
-        text-shadow: 0 0 4px rgba(239, 68, 68, 0.3);
-      }
-    
-      &:hover {
-        background: #fef2f2;
-        transform: scale(1.1);
-    
-        i.fa-heart-o {
-          color: #ef4444;
+        color: #d1d5db; /* Cor padrão - coração vazio */
+        transition: all 0.3s ease;
+        text-shadow: 0 0 2px rgba(0, 0, 0, 0.1);
+
+        /* Estilo para coração cheio quando é favorito */
+        &.filled {
+          color: #ef4444; /* Cor vermelha para favorito */
           text-shadow: 0 0 6px rgba(239, 68, 68, 0.4);
-        }
-    
-        i.fa-heart {
-          color: #dc2626;
-          text-shadow: 0 0 8px rgba(220, 38, 38, 0.5);
-        }
-      }
-    
-      &.active {
-        i.fa-heart {
-          color: #dc2626;
-          text-shadow: 0 0 8px rgba(220, 38, 38, 0.5);
-        }
-    
-        &:hover {
-          background: #fef2f2;
           transform: scale(1.1);
         }
       }
-    
-      /* Animação de pulso para favoritos */
-      &.active::before {
-        content: '';
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        width: 100%;
-        height: 100%;
-        border-radius: 50%;
-        background: rgba(239, 68, 68, 0.3);
-        transform: translate(-50%, -50%) scale(0);
-        animation: favoritePulse 2s infinite;
+
+      &:hover {
+        background: #fef2f2;
+        transform: scale(1.1);
+
+        i.fa-heart:not(.filled) {
+          color: #ef4444;
+          text-shadow: 0 0 4px rgba(239, 68, 68, 0.3);
+        }
+
+        i.fa-heart.filled {
+          color: #dc2626;
+          text-shadow: 0 0 8px rgba(220, 38, 38, 0.5);
+          transform: scale(1.2);
+        }
+      }
+
+      &.active {
+        i.fa-heart.filled {
+          color: #dc2626;
+          text-shadow: 0 0 8px rgba(220, 38, 38, 0.5);
+          animation: heartbeat 1.5s infinite;
+        }
+
+        &:hover {
+          background: #fef2f2;
+        }
       }
     }
-    
-    @keyframes favoritePulse {
-      0% {
-        transform: translate(-50%, -50%) scale(0);
-        opacity: 1;
+
+    @keyframes heartbeat {
+      0%, 100% {
+        transform: scale(1.1);
       }
-      100% {
-        transform: translate(-50%, -50%) scale(1.5);
-        opacity: 0;
+      50% {
+        transform: scale(1.25);
       }
     }
   }

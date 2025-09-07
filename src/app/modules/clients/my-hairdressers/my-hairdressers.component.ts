@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { RouterModule, Router } from '@angular/router';
 import { DataService } from '../../../shared/data.service';
 import { HairdresserProfileComponent } from './hairdresser-profile.component';
 import { AppointmentBookingComponent } from './appointment-booking.component';
@@ -134,7 +134,7 @@ interface Hairdresser {
               (click)="toggleFavorite(hairdresser)"
               title="Marcar como favorito"
             >
-              <i class="fas" [class]="hairdresser.isFavorite ? 'fa-heart' : 'fa-heart-o'"></i>
+              <i class="fas fa-heart" [class.filled]="hairdresser.isFavorite"></i>
             </button>
           </div>
 
@@ -312,7 +312,7 @@ export class MyHairdressersComponent implements OnInit {
 
   searchResults: Hairdresser[] = [];
 
-  constructor(private dataService: DataService) {}
+  constructor(private dataService: DataService, private router: Router) {}
 
   ngOnInit() {
     this.loadHairdressers();
@@ -564,9 +564,9 @@ export class MyHairdressersComponent implements OnInit {
       role: 'hairdresser'
     });
 
-    // Em produção, navegar para a página de chat
-    alert(`Abrindo conversa com ${hairdresser.name}...\n\nEm produção, você seria redirecionado para o chat.`);
+    // Navegar para a página de chat
+    this.router.navigate(['/clients/chat']);
 
-    console.log('Abrindo chat com:', hairdresser.name);
+    console.log('Navegando para chat com:', hairdresser.name);
   }
 }

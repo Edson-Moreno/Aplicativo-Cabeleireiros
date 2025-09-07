@@ -1347,14 +1347,14 @@ export class DataService {
     return conv;
   }
 
-  sendChatMessage(conversationId: number, messageText: string) {
+  sendChatMessage(conversationId: number, messageText: string, sender: 'client' | 'hairdresser' = 'hairdresser') {
     const current = this.messagesSubject.value;
     const conv = current.find((c: any) => c.id === conversationId);
     if (!conv) return;
 
     const msg = {
       id: Math.max(0, ...conv.conversation.map((m: any) => m.id || 0)) + 1,
-      sender: 'hairdresser',
+      sender: sender,
       message: messageText,
       timestamp: new Date(),
       read: true
