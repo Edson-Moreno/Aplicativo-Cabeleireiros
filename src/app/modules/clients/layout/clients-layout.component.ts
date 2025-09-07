@@ -24,25 +24,25 @@ import { ClientsNavigationComponent } from '../navigation/clients-navigation.com
             <i class="fas fa-home icon"></i>
             <span>Home</span>
           </a>
-          <a routerLink="/clients/my-appointments" routerLinkActive="active" class="menu-item" (click)="toggleSidebar()">
-            <i class="fas fa-calendar-alt icon"></i>
-            <span>Agendamentos</span>
+          <a routerLink="/clients/profile" routerLinkActive="active" class="menu-item" (click)="toggleSidebar()">
+            <i class="fas fa-user icon"></i>
+            <span>Meu Perfil</span>
           </a>
           <a routerLink="/clients/my-hairdressers" routerLinkActive="active" class="menu-item" (click)="toggleSidebar()">
             <i class="fas fa-users icon"></i>
             <span>Meus Cabeleireiros</span>
           </a>
-          <a routerLink="/clients/ratings" routerLinkActive="active" class="menu-item" (click)="toggleSidebar()">
-            <i class="fas fa-star-half-alt icon"></i>
-            <span>Avaliações</span>
-          </a>
-          <a routerLink="/clients/profile" routerLinkActive="active" class="menu-item" (click)="toggleSidebar()">
-            <i class="fas fa-user icon"></i>
-            <span>Meu Perfil</span>
+          <a routerLink="/clients/my-appointments" routerLinkActive="active" class="menu-item" (click)="toggleSidebar()">
+            <i class="fas fa-calendar-alt icon"></i>
+            <span>Agendamentos</span>
           </a>
           <a routerLink="/clients/special-requests" routerLinkActive="active" class="menu-item" (click)="toggleSidebar()">
             <i class="fas fa-star icon"></i>
             <span>Solicitações Especiais</span>
+          </a>
+          <a routerLink="/clients/ratings" routerLinkActive="active" class="menu-item" (click)="toggleSidebar()">
+            <i class="fas fa-star-half-alt icon"></i>
+            <span>Avaliações</span>
           </a>
           <a routerLink="/clients/settings" routerLinkActive="active" class="menu-item" (click)="toggleSidebar()">
             <i class="fas fa-cog icon"></i>
