@@ -13,395 +13,280 @@ type FavoriteSet = Set<string>;
   standalone: true,
   imports: [CommonModule, FormsModule, RouterModule],
   template: `
-    <section class="clients-dashboard">
-      <h2>Dashboard do Cliente</h2>
+    <!-- Dashboard Content -->
+    <div class="dashboard-container">
+      <!-- Header Profissional -->
+      <header class="dashboard-header">
+        <div class="header-content">
+          <div class="header-left">
+            <h1 class="main-title">
+              <i class="fas fa-sparkles"></i>
+              Bem-vindo(a), {{ currentClientName }}!
+            </h1>
+            <p class="subtitle">Seu espaço personalizado para beleza e bem-estar</p>
+          </div>
+          <div class="header-right">
+            <div class="date-info">
+              <span class="current-date">{{ getCurrentDate() }}</span>
+              <span class="time-info">{{ getCurrentTime() }}</span>
+            </div>
+          </div>
+        </div>
+      </header>
 
-      <!-- Sistema de Abas -->
-      <div class="requests-tabs">
-        <button
-          class="tab-button"
-          [class.active]="activeTab === 'overview'"
-          (click)="setActiveTab('overview')">
-          <i class="fas fa-tachometer-alt"></i>
-          <span>Visão Geral</span>
-        </button>
-
-        <button
-          class="tab-button"
-          [class.active]="activeTab === 'hairdressers'"
-          (click)="setActiveTab('hairdressers')">
-          <i class="fas fa-user-tie"></i>
-          <span>Cabeleireiros</span>
-          <span class="tab-count">{{ getFilteredHairdressers().length }}</span>
-        </button>
-
-        <button
-          class="tab-button"
-          [class.active]="activeTab === 'services'"
-          (click)="setActiveTab('services')">
-          <i class="fas fa-cut"></i>
-          <span>Serviços</span>
-          <span class="tab-count">{{ visibleServices.length }}</span>
-        </button>
-
-        <button
-          class="tab-button"
-          [class.active]="activeTab === 'appointments'"
-          (click)="setActiveTab('appointments')">
-          <i class="fas fa-calendar-check"></i>
-          <span>Agendamentos</span>
-          <span class="tab-count">{{ getMyAppointments().length }}</span>
-        </button>
-      </div>
-
-      <!-- Header da Aba Ativa -->
-      <div class="tab-header">
-        <h3 class="tab-title">
-          <i class="fas" [class]="getTabIcon(activeTab)"></i>
-          {{ getTabTitle(activeTab) }}
-        </h3>
-        <p class="tab-description">{{ getTabDescription(activeTab) }}</p>
-      </div>
-
-      <!-- Estatísticas Rápidas -->
-      <fieldset id="overview" class="stats-section">
-        <legend>
-          <i class="fas fa-chart-line"></i>
-          Estatísticas Rápidas
-        </legend>
-        <p class="description">Acompanhe suas atividades e preferências.</p>
-
-        <div class="stats-grid">
-          <div class="stat-card primary">
-            <div class="stat-icon">
+      <!-- KPIs Principais do Cliente -->
+      <section class="kpi-section">
+        <div class="kpi-grid">
+          <div class="kpi-card primary">
+            <div class="kpi-icon">
               <i class="fas fa-calendar-check"></i>
             </div>
-            <div class="stat-content">
+            <div class="kpi-content">
               <h3>{{ getMyAppointments().length }}</h3>
-              <p>Agendamentos</p>
-              <span class="stat-trend">Ativos</span>
+              <p>Meus Agendamentos</p>
+              <span class="kpi-trend">Ativos este mês</span>
             </div>
           </div>
 
-          <div class="stat-card success">
-            <div class="stat-icon">
+          <div class="kpi-card success">
+            <div class="kpi-icon">
               <i class="fas fa-heart"></i>
             </div>
-            <div class="stat-content">
+            <div class="kpi-content">
               <h3>{{ getFavorites().length }}</h3>
-              <p>Favoritos</p>
-              <span class="stat-trend">Cabeleireiros</span>
+              <p>Cabeleireiros Favoritos</p>
+              <span class="kpi-trend">Profissionais de confiança</span>
             </div>
           </div>
 
-          <div class="stat-card info">
-            <div class="stat-icon">
-              <i class="fas fa-comments"></i>
-            </div>
-            <div class="stat-content">
-              <h3>{{ getUnreadMessagesCount() }}</h3>
-              <p>Mensagens</p>
-              <span class="stat-trend">Não lidas</span>
-            </div>
-          </div>
-
-          <div class="stat-card revenue">
-            <div class="stat-icon">
+          <div class="kpi-card revenue">
+            <div class="kpi-icon">
               <i class="fas fa-dollar-sign"></i>
             </div>
-            <div class="stat-content">
+            <div class="kpi-content">
               <h3>CVE {{ getTotalSpent() }}</h3>
-              <p>Total Gasto</p>
-              <span class="stat-trend">Este mês</span>
+              <p>Total Investido</p>
+              <span class="kpi-trend">Em sua beleza</span>
+            </div>
+          </div>
+
+          <div class="kpi-card info">
+            <div class="kpi-icon">
+              <i class="fas fa-star"></i>
+            </div>
+            <div class="kpi-content">
+              <h3>{{ getAverageRating() }}/5</h3>
+              <p>Sua Avaliação Média</p>
+              <span class="kpi-trend">Baseada em feedbacks</span>
+            </div>
+          </div>
+
+          <div class="kpi-card warning">
+            <div class="kpi-icon">
+              <i class="fas fa-clock"></i>
+            </div>
+            <div class="kpi-content">
+              <h3>{{ getNextAppointmentTime() }}</h3>
+              <p>Próximo Agendamento</p>
+              <span class="kpi-trend">Em breve</span>
+            </div>
+          </div>
+
+          <div class="kpi-card danger">
+            <div class="kpi-icon">
+              <i class="fas fa-bell"></i>
+            </div>
+            <div class="kpi-content">
+              <h3>{{ getUnreadMessagesCount() }}</h3>
+              <p>Notificações</p>
+              <span class="kpi-trend">Não lidas</span>
             </div>
           </div>
         </div>
-      </fieldset>
+      </section>
 
-      <!-- Conteúdo das Abas -->
-      <div class="tab-content">
-        <!-- Aba de Visão Geral -->
-        <div *ngIf="activeTab === 'overview'" class="tab-pane">
-          <div class="welcome-section">
-            <div class="welcome-card">
-              <div class="welcome-content">
-                <h3>Olá, <strong>{{ currentClientName }}</strong>!</h3>
-                <p>Gerencie os seus agendamentos, converse com cabeleireiros, explore serviços e muito mais.</p>
-                <div class="quick-actions">
-                  <button class="btn-action btn-primary" (click)="openBooking()">
-                    <i class="fas fa-calendar-plus"></i>
-                    Agendar Agora
-                  </button>
-                  <button class="btn-action btn-accent" (click)="openSpecialRequest()">
-                    <i class="fas fa-star"></i>
-                    Solicitação Especial
-                  </button>
-                </div>
+      <!-- Gráficos e Insights -->
+      <div class="charts-grid">
+        <div class="chart-card">
+          <h3>💰 Gastos por Serviço</h3>
+          <div class="chart-container">
+            <div class="expense-item" *ngFor="let item of getExpensesByService()">
+              <div class="service-name">{{ item.service }}</div>
+              <div class="expense-bar">
+                <div class="expense-fill" [style.width.%]="item.percentage"></div>
               </div>
-              <div class="welcome-image">
-                <i class="fas fa-user-circle"></i>
-              </div>
+              <div class="expense-amount">CVE {{ item.amount }}</div>
             </div>
           </div>
+        </div>
 
-          <!-- Estatísticas do Perfil -->
-          <div class="welcome-section">
-            <div class="welcome-card">
-              <div class="welcome-content">
-                <h3><i class="fas fa-chart-bar"></i> Suas Estatísticas</h3>
-                <p>Acompanhe seu desempenho e atividades no salão.</p>
-                <div class="stats-overview">
-                  <div class="stat-item">
-                    <div class="stat-number">{{ getMyAppointments().length }}</div>
-                    <div class="stat-label">Agendamentos</div>
-                  </div>
-                  <div class="stat-item">
-                    <div class="stat-number">{{ getFavorites().length }}</div>
-                    <div class="stat-label">Favoritos</div>
-                  </div>
-                  <div class="stat-item">
-                    <div class="stat-number">4.8</div>
-                    <div class="stat-label">Avaliação</div>
-                  </div>
-                </div>
+        <div class="chart-card">
+          <h3>📊 Frequência de Visitas</h3>
+          <div class="chart-container">
+            <div class="frequency-chart">
+              <div class="frequency-item">
+                <span class="frequency-label">Este mês:</span>
+                <span class="frequency-value">{{ getMonthlyVisits() }}</span>
               </div>
-            </div>
-          </div>
-
-          <!-- Atividade Recente -->
-          <div id="history" class="welcome-section">
-            <div class="welcome-card">
-              <div class="welcome-content">
-                <h3><i class="fas fa-history"></i> Atividade Recente</h3>
-                <p>Suas últimas ações no sistema.</p>
-                <div class="activity-timeline">
-                  <div class="activity-item" *ngFor="let appointment of getMyAppointments() | slice:0:4">
-                    <div class="activity-dot"></div>
-                    <div class="activity-content">
-                      <div class="activity-title">{{ appointment.service }}</div>
-                      <div class="activity-meta">
-                        <span class="activity-date">{{ formatDate(appointment.date) }}</span>
-                        <span class="activity-time">{{ appointment.time }}</span>
-                        <span class="activity-status" [class]="appointment.status">{{ statusText(appointment.status) }}</span>
-                      </div>
-                    </div>
-                  </div>
-                  <div *ngIf="getMyAppointments().length === 0" class="no-activity">
-                    <i class="fas fa-calendar-times"></i>
-                    <p>Nenhuma atividade recente</p>
-                  </div>
-                </div>
+              <div class="frequency-item">
+                <span class="frequency-label">Mês passado:</span>
+                <span class="frequency-value">{{ getLastMonthVisits() }}</span>
               </div>
-            </div>
-          </div>
-
-          <div class="overview-grid">
-            <div class="overview-card">
-              <h4><i class="fas fa-clock"></i> Próximo Agendamento</h4>
-              <div *ngIf="getNextAppointment(); else noAppointment" class="next-appointment">
-                <div class="appointment-info">
-                  <strong>{{ getNextAppointment()?.service }}</strong>
-                  <p>{{ formatDate(getNextAppointment()?.date) }} às {{ getNextAppointment()?.time }}</p>
-                </div>
-                <div class="appointment-status" [class]="getNextAppointment()?.status">
-                  {{ statusText(getNextAppointment()?.status) }}
-                </div>
-              </div>
-              <ng-template #noAppointment>
-                <div class="no-appointment">
-                  <i class="fas fa-calendar-times"></i>
-                  <p>Nenhum agendamento futuro</p>
-                </div>
-              </ng-template>
-            </div>
-
-            <div class="overview-card">
-              <h4><i class="fas fa-heart"></i> Cabeleireiros Favoritos</h4>
-              <div class="favorites-preview">
-                <div class="fav-item" *ngFor="let hd of getFavoriteHairdressers() | slice:0:3" (click)="selectHairdresser(hd)">
-                  <div class="avatar sm">{{ initials(hd.name) }}</div>
-                  <div class="info">
-                    <strong>{{ hd.name }}</strong>
-                    <small>{{ getPresence(hd.id) }}</small>
-                  </div>
-                </div>
-                <div *ngIf="getFavoriteHairdressers().length === 0" class="no-favorites">
-                  <i class="fas fa-heart-broken"></i>
-                  <p>Adicione favoritos</p>
-                </div>
+              <div class="frequency-item">
+                <span class="frequency-label">Média mensal:</span>
+                <span class="frequency-value">{{ getAverageMonthlyVisits() }}</span>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- Aba de Cabeleireiros -->
-        <div id="hairdressers" *ngIf="activeTab === 'hairdressers'" class="tab-pane">
-          <fieldset class="requests-section">
-            <legend>
-              <i class="fas fa-user-tie"></i>
-              Cabeleireiros Disponíveis
-            </legend>
-            <p class="description">Explore e conecte-se com nossos profissionais.</p>
-
-            <div class="filters-section">
-              <div class="search-block">
-                <input [(ngModel)]="searchTerm" (input)="onSearchChange()" type="text" placeholder="Pesquisar cabeleireiros..." />
-                <i class="fas fa-search"></i>
+        <div class="chart-card">
+          <h3>🎯 Recomendações Personalizadas</h3>
+          <div class="recommendations-container">
+            <div class="recommendation-item" *ngFor="let rec of getPersonalizedRecommendations()">
+              <div class="rec-icon">
+                <i class="fas" [class]="rec.icon"></i>
               </div>
-              <select [(ngModel)]="hairdresserFilter" (change)="applyFilters()" class="filter-select">
-                <option value="all">Todos</option>
-                <option value="online">Online</option>
-                <option value="offline">Offline</option>
-                <option value="away">Ausente</option>
-              </select>
-            </div>
-
-            <div *ngIf="getFilteredHairdressers().length === 0" class="empty-state">
-              <div class="empty-state-content">
-                <i class="fas fa-user-slash"></i>
-                <h4>Nenhum cabeleireiro encontrado</h4>
-                <p>Não há cabeleireiros que correspondam aos seus filtros.</p>
+              <div class="rec-content">
+                <h4>{{ rec.title }}</h4>
+                <p>{{ rec.description }}</p>
               </div>
             </div>
-
-            <div *ngIf="getFilteredHairdressers().length > 0" class="hairdressers-grid">
-              <div class="hairdresser-card" *ngFor="let hd of getFilteredHairdressers()" [class.active]="selectedHairdresser?.id === hd.id" (click)="selectHairdresser(hd)">
-                <div class="hairdresser-header">
-                  <div class="avatar">{{ initials(hd.name) }}</div>
-                  <div class="hairdresser-info">
-                    <h4>{{ hd.name }}</h4>
-                    <span class="presence" [class]="getPresence(hd.id)">{{ getPresence(hd.id) }}</span>
-                  </div>
-                  <button class="favorite-btn" (click)="toggleFavorite(hd.id); $event.stopPropagation()" [class.fav]="isFavorite(hd.id)">
-                    <i class="fas" [class.fa-heart]="isFavorite(hd.id)" [class.fa-heart-o]="!isFavorite(hd.id)"></i>
-                  </button>
-                </div>
-
-                <div class="hairdresser-rating">
-                  <div class="stars">
-                    <i class="fas fa-star" *ngFor="let s of [1,2,3,4,5]" [class.active]="getRating(hd.id) >= s" (click)="rate(hd.id, s); $event.stopPropagation()"></i>
-                  </div>
-                  <span class="rating-text">{{ getRating(hd.id) }}/5</span>
-                </div>
-
-                <div class="hairdresser-actions">
-                  <button class="btn-action btn-primary" (click)="openBooking(); $event.stopPropagation()">
-                    <i class="fas fa-calendar-plus"></i>
-                    Agendar
-                  </button>
-                  <button class="btn-action btn-secondary" (click)="openSpecialRequest(); $event.stopPropagation()">
-                    <i class="fas fa-star"></i>
-                    Especial
-                  </button>
-                </div>
-              </div>
-            </div>
-          </fieldset>
-        </div>
-
-        <!-- Aba de Serviços -->
-        <div id="services" *ngIf="activeTab === 'services'" class="tab-pane">
-          <fieldset class="requests-section">
-            <legend>
-              <i class="fas fa-cut"></i>
-              Serviços Disponíveis
-            </legend>
-            <p class="description">Descubra nossos serviços profissionais.</p>
-
-            <div class="filters-section">
-              <select [(ngModel)]="serviceSort" (change)="applyServiceSort()" class="filter-select">
-                <option value="popular">Mais Populares</option>
-                <option value="price-asc">Preço (asc)</option>
-                <option value="price-desc">Preço (desc)</option>
-                <option value="duration-asc">Duração (asc)</option>
-                <option value="duration-desc">Duração (desc)</option>
-              </select>
-            </div>
-
-            <div *ngIf="visibleServices.length === 0" class="empty-state">
-              <div class="empty-state-content">
-                <i class="fas fa-scissors"></i>
-                <h4>Nenhum serviço encontrado</h4>
-                <p>Não há serviços que correspondam aos seus filtros.</p>
-              </div>
-            </div>
-
-            <div *ngIf="visibleServices.length > 0" class="services-grid">
-              <div class="service-card" *ngFor="let s of visibleServices">
-                <div class="service-header">
-                  <div class="service-icon">{{ s.name.charAt(0) }}</div>
-                  <div class="service-info">
-                    <h4>{{ s.name }}</h4>
-                    <div class="service-meta">
-                      <span class="price">CVE {{ s.price }}</span>
-                      <span class="duration">{{ s.duration }}min</span>
-                    </div>
-                  </div>
-                </div>
-
-                <p class="service-description">{{ s.description || 'Serviço profissional de qualidade' }}</p>
-
-                <div class="service-actions">
-                  <button class="btn-action btn-primary" (click)="openBooking(s.name)">
-                    <i class="fas fa-calendar-plus"></i>
-                    Agendar
-                  </button>
-                  <button class="btn-action btn-accent" (click)="openSpecialRequest(s.name)">
-                    <i class="fas fa-star"></i>
-                    Solicitação Especial
-                  </button>
-                </div>
-              </div>
-            </div>
-          </fieldset>
-        </div>
-
-        <!-- Aba de Agendamentos -->
-        <div id="appointments" *ngIf="activeTab === 'appointments'" class="tab-pane">
-          <fieldset class="requests-section">
-            <legend>
-              <i class="fas fa-calendar-check"></i>
-              Meus Agendamentos
-            </legend>
-            <p class="description">Gerencie seus agendamentos e histórico.</p>
-
-            <div *ngIf="getMyAppointments().length === 0" class="empty-state">
-              <div class="empty-state-content">
-                <i class="fas fa-calendar-times"></i>
-                <h4>Nenhum agendamento</h4>
-                <p>Você ainda não possui agendamentos.</p>
-              </div>
-            </div>
-
-            <div *ngIf="getMyAppointments().length > 0" class="appointments-list">
-              <div class="appointment-card" *ngFor="let a of getMyAppointments()">
-                <div class="appointment-header">
-                  <div class="appointment-date">
-                    <i class="fas fa-calendar"></i>
-                    <span>{{ formatDate(a.date) }}</span>
-                  </div>
-                  <div class="appointment-time">
-                    <i class="fas fa-clock"></i>
-                    <span>{{ a.time }}</span>
-                  </div>
-                  <div class="appointment-status" [class]="a.status">
-                    {{ statusText(a.status) }}
-                  </div>
-                </div>
-
-                <div class="appointment-content">
-                  <h4>{{ a.service }}</h4>
-                  <div class="appointment-meta">
-                    <span class="price">CVE {{ a.price || 0 }}</span>
-                    <span class="hairdresser">Cabeleireiro: {{ getHairdresserName(a.hairdresserId) }}</span>
-                  </div>
-                  <p *ngIf="a.notes" class="appointment-notes">{{ a.notes }}</p>
-                </div>
-              </div>
-            </div>
-          </fieldset>
+          </div>
         </div>
       </div>
+
+      <!-- Próximo Agendamento em Destaque -->
+      <div class="next-appointment-highlight" *ngIf="getNextAppointment()">
+        <div class="highlight-content">
+          <div class="highlight-icon">
+            <i class="fas fa-calendar-star"></i>
+          </div>
+          <div class="highlight-info">
+            <h3>🎉 Próximo Agendamento</h3>
+            <div class="appointment-details">
+              <div class="appointment-service">
+                <strong>{{ getNextAppointment()?.service }}</strong>
+              </div>
+              <div class="appointment-meta">
+                <span class="appointment-date">{{ formatDate(getNextAppointment()?.date) }}</span>
+                <span class="appointment-time">{{ getNextAppointment()?.time }}</span>
+                <span class="appointment-hairdresser">{{ getHairdresserName(getNextAppointment()?.hairdresserId) }}</span>
+              </div>
+            </div>
+          </div>
+          <div class="highlight-actions">
+            <button class="btn-primary" (click)="openBooking()">
+              <i class="fas fa-edit"></i>
+              Modificar
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Grid de Conteúdo Principal -->
+      <div class="main-content-grid">
+        <!-- Cabeleireiros Favoritos -->
+        <div class="content-card">
+          <div class="card-header">
+            <h3>💖 Seus Cabeleireiros Favoritos</h3>
+            <button class="btn-outline" (click)="setActiveTab('hairdressers')">
+              <i class="fas fa-plus"></i>
+              Ver Todos
+            </button>
+          </div>
+          <div class="favorites-grid">
+            <div class="favorite-card" *ngFor="let hd of getFavoriteHairdressers() | slice:0:3" (click)="selectHairdresser(hd)">
+              <div class="favorite-avatar">{{ initials(hd.name) }}</div>
+              <div class="favorite-info">
+                <h4>{{ hd.name }}</h4>
+                <div class="favorite-rating">
+                  <i class="fas fa-star" *ngFor="let s of [1,2,3,4,5]" [class.active]="getRating(hd.id) >= s"></i>
+                  <span>{{ getRating(hd.id) }}/5</span>
+                </div>
+              </div>
+              <button class="btn-action" (click)="openBooking(); $event.stopPropagation()">
+                <i class="fas fa-calendar-plus"></i>
+              </button>
+            </div>
+            <div *ngIf="getFavoriteHairdressers().length === 0" class="empty-favorites">
+              <i class="fas fa-heart-broken"></i>
+              <p>Adicione seus cabeleireiros favoritos!</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Serviços Recomendados -->
+        <div class="content-card">
+          <div class="card-header">
+            <h3>✨ Serviços Recomendados</h3>
+            <button class="btn-outline" (click)="setActiveTab('services')">
+              <i class="fas fa-plus"></i>
+              Ver Todos
+            </button>
+          </div>
+          <div class="services-preview">
+            <div class="service-preview-card" *ngFor="let service of getRecommendedServices() | slice:0:3">
+              <div class="service-icon">{{ service.name.charAt(0) }}</div>
+              <div class="service-info">
+                <h4>{{ service.name }}</h4>
+                <p>CVE {{ service.price }}</p>
+              </div>
+              <button class="btn-action" (click)="openBooking(service.name)">
+                <i class="fas fa-calendar-plus"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Histórico Recente -->
+        <div class="content-card">
+          <div class="card-header">
+            <h3>📅 Histórico Recente</h3>
+            <button class="btn-outline" (click)="setActiveTab('appointments')">
+              <i class="fas fa-plus"></i>
+              Ver Todos
+            </button>
+          </div>
+          <div class="history-list">
+            <div class="history-item" *ngFor="let appointment of getMyAppointments() | slice:0:4">
+              <div class="history-icon">
+                <i class="fas fa-cut"></i>
+              </div>
+              <div class="history-content">
+                <h4>{{ appointment.service }}</h4>
+                <div class="history-meta">
+                  <span>{{ formatDate(appointment.date) }}</span>
+                  <span>{{ appointment.time }}</span>
+                  <span class="status" [class]="appointment.status">{{ statusText(appointment.status) }}</span>
+                </div>
+              </div>
+              <div class="history-price">CVE {{ appointment.price }}</div>
+            </div>
+            <div *ngIf="getMyAppointments().length === 0" class="empty-history">
+              <i class="fas fa-calendar-times"></i>
+              <p>Seu histórico aparecerá aqui</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lembretes e Dicas -->
+      <div class="reminders-section">
+        <h3>💡 Lembretes e Dicas</h3>
+        <div class="reminders-grid">
+          <div class="reminder-card" *ngFor="let reminder of getReminders()">
+            <div class="reminder-icon">
+              <i class="fas" [class]="reminder.icon"></i>
+            </div>
+            <div class="reminder-content">
+              <h4>{{ reminder.title }}</h4>
+              <p>{{ reminder.message }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
 
       <!-- Modal de Agendamento -->
       <div *ngIf="showBooking" class="modal-overlay">
@@ -514,7 +399,7 @@ type FavoriteSet = Set<string>;
           </div>
         </div>
       </div>
-    </section>
+    </div>
   `,
   styleUrls: ['./clients-dashboard.component.scss']
 })
@@ -545,6 +430,7 @@ export class ClientsDashboardComponent implements OnInit {
   // Special request modal
   showSpecial = false;
   special = { hairdresserId: '', service: '', date: '', time: '', message: '' };
+
 
   // Messaging
   messageText = '';
@@ -894,4 +780,141 @@ getHairdresserName(hairdresserId: string): string {
   const hairdresser = this.hairdressers.find(h => h.id === hairdresserId);
   return hairdresser ? hairdresser.name : 'Cabeleireiro não encontrado';
 }
+
+// Novos métodos para o dashboard aprimorado
+getCurrentDate(): string {
+  return new Date().toLocaleDateString('pt-BR');
+}
+
+getCurrentTime(): string {
+  return new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+}
+
+getAverageRating(): number {
+  const ratings = Object.values(this.ratings);
+  if (ratings.length === 0) return 0;
+  return Math.round((ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length) * 10) / 10;
+}
+
+getNextAppointmentTime(): string {
+  const next = this.getNextAppointment();
+  if (!next) return 'Nenhum';
+  return next.time;
+}
+
+getExpensesByService(): any[] {
+  const appointments = this.getMyAppointments();
+  const expenses: {[key: string]: number} = {};
+
+  appointments.forEach(app => {
+    expenses[app.service] = (expenses[app.service] || 0) + (app.price || 0);
+  });
+
+  const total = Object.values(expenses).reduce((sum, amount) => sum + amount, 0);
+
+  return Object.entries(expenses)
+    .map(([service, amount]) => ({
+      service,
+      amount,
+      percentage: total > 0 ? Math.round((amount / total) * 100) : 0
+    }))
+    .sort((a, b) => b.amount - a.amount)
+    .slice(0, 5);
+}
+
+getMonthlyVisits(): number {
+  const now = new Date();
+  const currentMonth = now.getMonth();
+  const currentYear = now.getFullYear();
+
+  return this.getMyAppointments().filter(app => {
+    const appDate = new Date(app.date);
+    return appDate.getMonth() === currentMonth && appDate.getFullYear() === currentYear;
+  }).length;
+}
+
+getLastMonthVisits(): number {
+  const now = new Date();
+  const lastMonth = now.getMonth() === 0 ? 11 : now.getMonth() - 1;
+  const year = now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear();
+
+  return this.getMyAppointments().filter(app => {
+    const appDate = new Date(app.date);
+    return appDate.getMonth() === lastMonth && appDate.getFullYear() === year;
+  }).length;
+}
+
+getAverageMonthlyVisits(): number {
+  const appointments = this.getMyAppointments();
+  if (appointments.length === 0) return 0;
+
+  const firstAppointment = new Date(Math.min(...appointments.map(app => new Date(app.date).getTime())));
+  const now = new Date();
+  const monthsDiff = (now.getFullYear() - firstAppointment.getFullYear()) * 12 + (now.getMonth() - firstAppointment.getMonth()) + 1;
+
+  return Math.round(appointments.length / Math.max(monthsDiff, 1));
+}
+
+getPersonalizedRecommendations(): any[] {
+  const recommendations = [];
+  const appointments = this.getMyAppointments();
+
+  if (appointments.length === 0) {
+    recommendations.push({
+      icon: 'fa-calendar-plus',
+      title: 'Primeiro Agendamento',
+      description: 'Agende seu primeiro serviço conosco!'
+    });
+  }
+
+  if (this.getFavorites().length === 0) {
+    recommendations.push({
+      icon: 'fa-heart',
+      title: 'Adicione Favoritos',
+      description: 'Marque seus cabeleireiros preferidos'
+    });
+  }
+
+  const lastAppointment = appointments.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];
+  if (lastAppointment) {
+    const daysSinceLast = Math.floor((new Date().getTime() - new Date(lastAppointment.date).getTime()) / (1000 * 60 * 60 * 24));
+    if (daysSinceLast > 30) {
+      recommendations.push({
+        icon: 'fa-clock',
+        title: 'Hora de Retornar',
+        description: 'Já faz tempo desde sua última visita!'
+      });
+    }
+  }
+
+  return recommendations.slice(0, 3);
+}
+
+getRecommendedServices(): any[] {
+  // Retorna serviços populares ou baseados no histórico
+  return this.services.slice(0, 6);
+}
+
+getReminders(): any[] {
+  const reminders = [
+    {
+      icon: 'fa-calendar-check',
+      title: 'Agendamento Pendente',
+      message: 'Você tem agendamentos para confirmar'
+    },
+    {
+      icon: 'fa-star',
+      title: 'Avalie seu Serviço',
+      message: 'Sua opinião é importante para nós'
+    },
+    {
+      icon: 'fa-gift',
+      title: 'Programa de Fidelidade',
+      message: 'Acumule pontos em cada visita'
+    }
+  ];
+
+  return reminders;
+}
+
 }

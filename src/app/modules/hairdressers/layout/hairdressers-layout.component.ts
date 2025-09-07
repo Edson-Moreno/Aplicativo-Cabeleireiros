@@ -58,11 +58,17 @@ import { HairdressersNavigationComponent } from '../navigation/hairdressers-navi
           </a>
         </nav>
 
-        <div class="user-profile">
-          <img class="avatar" src="assets/default-user-photo.png" alt="User" />
+        <div class="user-profile" routerLink="/hairdressers/profile" (click)="toggleSidebar()">
+          <img class="avatar" [src]="getUserPhoto()" alt="User" />
           <div class="user-info">
-            <div class="user-name">Cabeleireiro</div>
-            <button class="logout-btn" (click)="toggleSidebar()">Fechar</button>
+            <div class="user-name">{{ getCurrentUserName() }}</div>
+            <div class="user-status" [class]="getUserStatusClass()">{{ getUserStatus() }}</div>
+            <div class="user-rating">
+              <div class="rating-stars">
+                <i class="fas fa-star" *ngFor="let star of [1,2,3,4,5]" [class.active]="star <= getAverageRatingValue()"></i>
+              </div>
+              <span class="rating-text">{{ getAverageRatingValue() }}/5</span>
+            </div>
           </div>
         </div>
       </aside>
@@ -96,5 +102,49 @@ export class HairdressersLayoutComponent implements OnInit {
 
   toggleSidebar() {
     this.dataService.toggleSidebar();
+  }
+
+  getCurrentUserName(): string {
+    // Em uma implementação real, isso viria do serviço de autenticação
+    const userProfile = this.dataService.getUserProfile();
+    return userProfile?.name || 'Cabeleireiro';
+  }
+
+  getUserPhoto(): string {
+    // Em uma implementação real, isso viria do serviço de autenticação
+    const userProfile = this.dataService.getUserProfile();
+    return userProfile?.photoUrl || 'assets/default-user-photo.png';
+  }
+
+  getUserStatus(): string {
+    // Para cabeleireiros, o status é baseado na performance/avaliações dos clientes
+    const averageRating = this.getAverageRatingValue();
+
+    if (averageRating >= 4.5) {
+      return 'Profissional Premium';
+    } else if (averageRating >= 4.0) {
+      return 'Profissional Experiente';
+    } else {
+      return 'Profissional';
+    }
+  }
+
+  getUserStatusClass(): string {
+    // Retorna a classe CSS baseada no status
+    const averageRating = this.getAverageRatingValue();
+
+    if (averageRating >= 4.5) {
+      return 'premium';
+    } else if (averageRating >= 4.0) {
+      return 'experienced';
+    } else {
+      return '';
+    }
+  }
+
+  getAverageRatingValue(): number {
+    // Para cabeleireiros, o rating seria baseado nas avaliações dos clientes
+    // Em uma implementação real, isso seria calculado baseado nas avaliações recebidas
+    return 4.7; // Valor mockado baseado em boas avaliações dos clientes
   }
 }

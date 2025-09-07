@@ -287,22 +287,113 @@ interface NotificationAction {
 
         <!-- Notification Menu (Context Menu) -->
         <div class="notification-menu" *ngIf="showMenu && selectedNotification" [style.top]="menuPosition.y + 'px'" [style.left]="menuPosition.x + 'px'">
-          <button class="menu-item" (click)="markAsRead(selectedNotification)">
-            <i class="fas fa-check"></i>
-            Marcar como lida
-          </button>
-          <button class="menu-item" (click)="markAsUnread(selectedNotification)">
-            <i class="fas fa-envelope"></i>
-            Marcar como não lida
-          </button>
-          <button class="menu-item" (click)="archiveNotification(selectedNotification)">
-            <i class="fas fa-archive"></i>
-            Arquivar
-          </button>
-          <button class="menu-item danger" (click)="deleteNotification(selectedNotification)">
-            <i class="fas fa-trash"></i>
-            Excluir
-          </button>
+          <!-- Menu Header -->
+          <div class="menu-header">
+            <div class="menu-icon">
+              <i [class]="getNotificationIcon(selectedNotification.type)"></i>
+            </div>
+            <div class="menu-title">
+              <h4>{{ selectedNotification.title }}</h4>
+              <span class="menu-subtitle">{{ getNotificationTypeText(selectedNotification.type) }}</span>
+            </div>
+          </div>
+
+          <!-- Quick Actions Section -->
+          <div class="menu-section">
+            <h5 class="section-title">
+              <i class="fas fa-bolt"></i>
+              Ações Rápidas
+            </h5>
+            <div class="menu-grid">
+              <button class="menu-card primary" (click)="markAsRead(selectedNotification)">
+                <div class="card-icon">
+                  <i class="fas fa-check-circle"></i>
+                </div>
+                <span>Marcar como Lida</span>
+              </button>
+              <button class="menu-card" (click)="markAsUnread(selectedNotification)">
+                <div class="card-icon">
+                  <i class="fas fa-envelope-open"></i>
+                </div>
+                <span>Marcar como Não Lida</span>
+              </button>
+              <button class="menu-card" (click)="archiveNotification(selectedNotification)">
+                <div class="card-icon">
+                  <i class="fas fa-archive"></i>
+                </div>
+                <span>Arquivar</span>
+              </button>
+              <button class="menu-card review" (click)="openReviewModal(selectedNotification)">
+                <div class="card-icon">
+                  <i class="fas fa-star"></i>
+                </div>
+                <span>Avaliar Serviço</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Notification Actions Section -->
+          <div class="menu-section" *ngIf="selectedNotification.actions && selectedNotification.actions.length > 0">
+            <h5 class="section-title">
+              <i class="fas fa-tools"></i>
+              Ações da Notificação
+            </h5>
+            <div class="menu-actions">
+              <button
+                class="action-item"
+                *ngFor="let action of selectedNotification.actions"
+                [class.primary]="action.primary"
+                (click)="executeAction(action, selectedNotification); closeMenu()">
+                <div class="action-icon">
+                  <i [class]="action.icon"></i>
+                </div>
+                <div class="action-content">
+                  <span class="action-label">{{ action.label }}</span>
+                  <span class="action-desc">{{ getActionDescription(action.action) }}</span>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Management Section -->
+          <div class="menu-section">
+            <h5 class="section-title">
+              <i class="fas fa-cog"></i>
+              Gerenciamento
+            </h5>
+            <div class="menu-management">
+              <button class="management-item" (click)="viewNotificationDetails(selectedNotification)">
+                <i class="fas fa-info-circle"></i>
+                <span>Ver Detalhes Completos</span>
+              </button>
+              <button class="management-item" (click)="shareNotification(selectedNotification)">
+                <i class="fas fa-share"></i>
+                <span>Compartilhar</span>
+              </button>
+              <button class="management-item" (click)="snoozeNotification(selectedNotification)">
+                <i class="fas fa-clock"></i>
+                <span>Silenciar por 1h</span>
+              </button>
+              <button class="management-item danger" (click)="deleteNotification(selectedNotification)">
+                <i class="fas fa-trash-alt"></i>
+                <span>Excluir Notificação</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Menu Footer -->
+          <div class="menu-footer">
+            <div class="notification-stats">
+              <span class="stat-item">
+                <i class="fas fa-clock"></i>
+                {{ formatTime(selectedNotification.timestamp) }}
+              </span>
+              <span class="stat-item" [class]="selectedNotification.priority">
+                <i class="fas fa-flag"></i>
+                {{ getPriorityText(selectedNotification.priority) }}
+              </span>
+            </div>
+          </div>
         </div>
 
         <!-- Review Modal -->
@@ -1738,6 +1829,48 @@ export class ClientNotificationsComponent implements OnInit, OnDestroy {
   }
 
   setReminder(notification: NotificationItem): void {
+    this.openReminderModal(notification);
+  }
+
+  getActionDescription(action: string): string {
+    const descriptions: { [key: string]: string } = {
+      'view': 'Visualizar detalhes completos',
+      'reschedule': 'Alterar data e horário',
+      'review': 'Avaliar o serviço prestado',
+      'reply': 'Responder à mensagem',
+      'schedule': 'Agendar novo atendimento',
+      'calendar': 'Adicionar ao calendário',
+      'accept': 'Aceitar alteração proposta',
+      'use': 'Aplicar desconto',
+      'details': 'Ver condições do desconto',
+      'remind': 'Configurar lembrete'
+    };
+    return descriptions[action] || 'Executar ação';
+  }
+
+  viewNotificationDetails(notification: NotificationItem): void {
+    this.openDetailsModal(notification);
+  }
+
+  shareNotification(notification: NotificationItem): void {
+    if (navigator.share) {
+      navigator.share({
+        title: notification.title,
+        text: notification.message,
+        url: window.location.href
+      }).catch(() => {
+        // Fallback para copiar para clipboard
+        navigator.clipboard.writeText(`${notification.title}\n${notification.message}`);
+        alert('📋 Conteúdo copiado para a área de transferência!');
+      });
+    } else {
+      // Fallback para copiar para clipboard
+      navigator.clipboard.writeText(`${notification.title}\n${notification.message}`);
+      alert('📋 Conteúdo copiado para a área de transferência!');
+    }
+  }
+
+  snoozeNotification(notification: NotificationItem): void {
     this.openReminderModal(notification);
   }
 
