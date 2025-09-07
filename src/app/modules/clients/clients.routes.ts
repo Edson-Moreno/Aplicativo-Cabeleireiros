@@ -7,6 +7,7 @@ import { ClientSettingsComponent } from './settings/settings.component';
 import { ClientChatComponent } from './chat/chat.component';
 import { ClientNotificationsComponent } from './notifications/notifications.component';
 import { MyHairdressersComponent } from './my-hairdressers/my-hairdressers.component';
+import { ClientSpecialRequestsComponent } from './special-requests/special-requests.component';
 
 export const clientsRoutes: Routes = [
   { path: '', component: ClientsDashboardComponent },
@@ -16,5 +17,6 @@ export const clientsRoutes: Routes = [
   { path: 'notifications', component: ClientNotificationsComponent },
   { path: 'settings', component: ClientSettingsComponent },
   { path: 'my-appointments', component: MyAppointments },
-  { path: 'appointments', component: AppointmentsComponent }
+  { path: 'appointments', component: AppointmentsComponent },
+  { path: 'special-requests', component: ClientSpecialRequestsComponent }
 ];
