@@ -5,306 +5,273 @@ import { BehaviorSubject } from 'rxjs';
   providedIn: 'root'
 })
 export class DataService {
-  // Dados de agendamentos - Dados mais realistas e atuais
+  // Dados de agendamentos - Dados mais realistas e atuais para testar "Meus Agendamentos"
   private appointmentsSubject = new BehaviorSubject<any[]>([
-    // Agendamentos de hoje (3 de setembro de 2025)
+    // === AGENDAMENTOS ATIVOS (CONFIRMED) ===
+    // Hoje - 7 de setembro de 2025
+    {
+      id: 'app-001',
+      clientName: 'Fred Centeio',
+      clientEmail: 'fred.centeio@example.com',
+      service: 'Corte Moderno',
+      date: '2025-09-07',
+      time: '10:00',
+      price: 220,
+      status: 'confirmed',
+      hairdresserId: 'hd-1',
+      hairdresserName: 'Carlos Barber',
+      notes: 'Cliente prefere corte mais curto nas laterais',
+      duration: 40,
+      createdAt: '2025-09-05T14:30:00'
+    },
+    {
+      id: 'app-002',
+      clientName: 'Fred Centeio',
+      clientEmail: 'fred.centeio@example.com',
+      service: 'Barba Completa',
+      date: '2025-09-07',
+      time: '14:30',
+      price: 180,
+      status: 'confirmed',
+      hairdresserId: 'hd-2',
+      hairdresserName: 'Luisa Stylist',
+      notes: 'Barba com design navalhado',
+      duration: 30,
+      createdAt: '2025-09-06T09:15:00'
+    },
+
+    // Amanhã - 8 de setembro de 2025
+    {
+      id: 'app-003',
+      clientName: 'Fred Centeio',
+      clientEmail: 'fred.centeio@example.com',
+      service: 'Coloração + Corte',
+      date: '2025-09-08',
+      time: '09:30',
+      price: 650,
+      status: 'confirmed',
+      hairdresserId: 'hd-1',
+      hairdresserName: 'Carlos Barber',
+      notes: 'Coloração castanha clara, corte médio',
+      duration: 150,
+      createdAt: '2025-09-04T16:20:00'
+    },
+
+    // Próximos dias
+    {
+      id: 'app-004',
+      clientName: 'Fred Centeio',
+      clientEmail: 'fred.centeio@example.com',
+      service: 'Tratamento Capilar',
+      date: '2025-09-10',
+      time: '11:00',
+      price: 400,
+      status: 'confirmed',
+      hairdresserId: 'hd-2',
+      hairdresserName: 'Luisa Stylist',
+      notes: 'Tratamento reconstrutor para cabelos danificados',
+      duration: 75,
+      createdAt: '2025-09-03T11:45:00'
+    },
+    {
+      id: 'app-005',
+      clientName: 'Fred Centeio',
+      clientEmail: 'fred.centeio@example.com',
+      service: 'Penteado para Evento',
+      date: '2025-09-12',
+      time: '15:00',
+      price: 300,
+      status: 'confirmed',
+      hairdresserId: 'hd-1',
+      hairdresserName: 'Carlos Barber',
+      notes: 'Penteado elegante para casamento',
+      duration: 60,
+      createdAt: '2025-09-01T13:10:00'
+    },
+
+    // === AGENDAMENTOS PENDENTES ===
+    {
+      id: 'app-006',
+      clientName: 'Fred Centeio',
+      clientEmail: 'fred.centeio@example.com',
+      service: 'Reflexos',
+      date: '2025-09-15',
+      time: '10:30',
+      price: 350,
+      status: 'pending',
+      hairdresserId: 'hd-2',
+      hairdresserName: 'Luisa Stylist',
+      notes: 'Reflexos californianos',
+      duration: 90,
+      createdAt: '2025-09-06T08:30:00'
+    },
+    {
+      id: 'app-007',
+      clientName: 'Fred Centeio',
+      clientEmail: 'fred.centeio@example.com',
+      service: 'Corte Executivo',
+      date: '2025-09-18',
+      time: '16:00',
+      price: 250,
+      status: 'pending',
+      hairdresserId: 'hd-1',
+      hairdresserName: 'Carlos Barber',
+      notes: 'Corte profissional para reunião importante',
+      duration: 45,
+      createdAt: '2025-09-05T17:45:00'
+    },
+
+    // === AGENDAMENTOS COMPLETADOS (HISTÓRICO) ===
+    // Semana passada
+    {
+      id: 'app-008',
+      clientName: 'Fred Centeio',
+      clientEmail: 'fred.centeio@example.com',
+      service: 'Corte + Escova',
+      date: '2025-08-31',
+      time: '14:00',
+      price: 320,
+      status: 'completed',
+      hairdresserId: 'hd-1',
+      hairdresserName: 'Carlos Barber',
+      notes: 'Corte médio com escova profissional',
+      duration: 75,
+      createdAt: '2025-08-29T10:20:00',
+      completedAt: '2025-08-31T15:15:00'
+    },
+    {
+      id: 'app-009',
+      clientName: 'Fred Centeio',
+      clientEmail: 'fred.centeio@example.com',
+      service: 'Barba + Bigode',
+      date: '2025-09-01',
+      time: '11:30',
+      price: 160,
+      status: 'completed',
+      hairdresserId: 'hd-2',
+      hairdresserName: 'Luisa Stylist',
+      notes: 'Barba aparada e bigode desenhado',
+      duration: 25,
+      createdAt: '2025-08-30T15:40:00',
+      completedAt: '2025-09-01T12:05:00'
+    },
+    {
+      id: 'app-010',
+      clientName: 'Fred Centeio',
+      clientEmail: 'fred.centeio@example.com',
+      service: 'Hidratação Capilar',
+      date: '2025-09-03',
+      time: '16:30',
+      price: 200,
+      status: 'completed',
+      hairdresserId: 'hd-1',
+      hairdresserName: 'Carlos Barber',
+      notes: 'Hidratação profunda para cabelos secos',
+      duration: 60,
+      createdAt: '2025-09-01T09:15:00',
+      completedAt: '2025-09-03T17:45:00'
+    },
+    {
+      id: 'app-011',
+      clientName: 'Fred Centeio',
+      clientEmail: 'fred.centeio@example.com',
+      service: 'Tranças Africanas',
+      date: '2025-09-05',
+      time: '13:00',
+      price: 500,
+      status: 'completed',
+      hairdresserId: 'hd-2',
+      hairdresserName: 'Luisa Stylist',
+      notes: 'Tranças africanas médias',
+      duration: 120,
+      createdAt: '2025-09-03T11:30:00',
+      completedAt: '2025-09-05T15:00:00'
+    },
+
+    // === AGENDAMENTOS CANCELADOS ===
+    {
+      id: 'app-012',
+      clientName: 'Fred Centeio',
+      clientEmail: 'fred.centeio@example.com',
+      service: 'Alisamento Brasileiro',
+      date: '2025-09-02',
+      time: '10:00',
+      price: 800,
+      status: 'cancelled',
+      hairdresserId: 'hd-1',
+      hairdresserName: 'Carlos Barber',
+      notes: 'Cancelado por motivo pessoal',
+      duration: 180,
+      createdAt: '2025-08-28T14:20:00',
+      cancelledAt: '2025-09-01T09:30:00'
+    },
+    {
+      id: 'app-013',
+      clientName: 'Fred Centeio',
+      clientEmail: 'fred.centeio@example.com',
+      service: 'Penteado Noiva',
+      date: '2025-09-06',
+      time: '12:00',
+      price: 800,
+      status: 'cancelled',
+      hairdresserId: 'hd-2',
+      hairdresserName: 'Luisa Stylist',
+      notes: 'Evento cancelado',
+      duration: 120,
+      createdAt: '2025-08-25T16:45:00',
+      cancelledAt: '2025-09-04T11:15:00'
+    },
+
+    // === AGENDAMENTOS COM OUTROS CLIENTES (PARA COMPLETAR OS DADOS) ===
     {
       clientName: 'Maria Silva',
       service: 'Corte e Escova',
-      date: '2025-09-03',
+      date: '2025-09-07',
       time: '09:00',
       price: 350,
-      status: 'confirmed'
+      status: 'confirmed',
+      hairdresserId: 'hd-1',
+      hairdresserName: 'Carlos Barber'
     },
     {
       clientName: 'João Santos',
       service: 'Barba Completa',
-      date: '2025-09-03',
-      time: '10:30',
+      date: '2025-09-07',
+      time: '11:30',
       price: 180,
-      status: 'confirmed'
+      status: 'confirmed',
+      hairdresserId: 'hd-2',
+      hairdresserName: 'Luisa Stylist'
     },
     {
       clientName: 'Ana Costa',
       service: 'Tranças Africanas',
-      date: '2025-09-03',
-      time: '14:00',
+      date: '2025-09-07',
+      time: '15:00',
       price: 500,
-      status: 'completed'
+      status: 'completed',
+      hairdresserId: 'hd-1',
+      hairdresserName: 'Carlos Barber'
     },
-    {
-      clientName: 'Carlos Oliveira',
-      service: 'Corte + Barba',
-      date: '2025-09-03',
-      time: '16:00',
-      price: 280,
-      status: 'pending'
-    },
-
-    // Agendamentos de amanhã (4 de setembro de 2025)
-    {
-      clientName: 'Beatriz Souza',
-      service: 'Coloração + Corte',
-      date: '2025-09-04',
-      time: '09:30',
-      price: 650,
-      status: 'confirmed'
-    },
-    {
-      clientName: 'Roberto Lima',
-      service: 'Corte Infantil',
-      date: '2025-09-04',
-      time: '11:00',
-      price: 120,
-      status: 'confirmed'
-    },
-    {
-      clientName: 'Fernanda Alves',
-      service: 'Hidratação Capilar',
-      date: '2025-09-04',
-      time: '15:30',
-      price: 200,
-      status: 'pending'
-    },
-
-    // Agendamentos da semana (5-8 de setembro de 2025)
     {
       clientName: 'Pedro Rodrigues',
       service: 'Corte + Escova',
-      date: '2025-09-05',
+      date: '2025-09-08',
       time: '10:00',
       price: 320,
-      status: 'confirmed'
-    },
-    {
-      clientName: 'Luciana Pereira',
-      service: 'Tratamento Capilar',
-      date: '2025-09-05',
-      time: '14:30',
-      price: 400,
-      status: 'completed'
-    },
-    {
-      clientName: 'Marcos Silva',
-      service: 'Barba + Bigode',
-      date: '2025-09-06',
-      time: '11:30',
-      price: 160,
-      status: 'confirmed'
+      status: 'confirmed',
+      hairdresserId: 'hd-2',
+      hairdresserName: 'Luisa Stylist'
     },
     {
       clientName: 'Carla Mendes',
       service: 'Penteado para Evento',
-      date: '2025-09-06',
-      time: '16:00',
-      price: 300,
-      status: 'pending'
-    },
-    {
-      clientName: 'Rafael Costa',
-      service: 'Corte Moderno',
-      date: '2025-09-07',
-      time: '09:00',
-      price: 220,
-      status: 'confirmed'
-    },
-    {
-      clientName: 'Juliana Santos',
-      service: 'Alisamento',
-      date: '2025-09-07',
-      time: '14:00',
-      price: 450,
-      status: 'completed'
-    },
-    {
-      clientName: 'Thiago Oliveira',
-      service: 'Corte Executivo',
-      date: '2025-09-08',
-      time: '11:00',
-      price: 250,
-      status: 'confirmed'
-    },
-
-    // Agendamentos da segunda semana (9-15 de setembro de 2025)
-    {
-      clientName: 'Patrícia Lima',
-      service: 'Coloração Completa',
       date: '2025-09-09',
-      time: '13:00',
-      price: 550,
-      status: 'pending'
-    },
-    {
-      clientName: 'Diego Ferreira',
-      service: 'Corte + Barba',
-      date: '2025-09-10',
-      time: '10:30',
-      price: 280,
-      status: 'confirmed'
-    },
-    {
-      clientName: 'Amanda Rodrigues',
-      service: 'Tranças Box Braids',
-      date: '2025-09-11',
-      time: '15:00',
-      price: 480,
-      status: 'completed'
-    },
-    {
-      clientName: 'Bruno Carvalho',
-      service: 'Barba Desenhada',
-      date: '2025-09-12',
-      time: '16:30',
-      price: 140,
-      status: 'confirmed'
-    },
-    {
-      clientName: 'Sofia Almeida',
-      service: 'Corte + Coloração',
-      date: '2025-09-13',
-      time: '10:00',
-      price: 600,
-      status: 'pending'
-    },
-    {
-      clientName: 'Lucas Pereira',
-      service: 'Corte Masculino',
-      date: '2025-09-14',
-      time: '14:30',
-      price: 200,
-      status: 'confirmed'
-    },
-    {
-      clientName: 'Gabriela Costa',
-      service: 'Tratamento Reconstrutor',
-      date: '2025-09-15',
-      time: '11:30',
-      price: 350,
-      status: 'completed'
-    },
-
-    // Agendamentos da terceira semana (16-22 de setembro de 2025)
-    {
-      clientName: 'Felipe Santos',
-      service: 'Corte + Bigode',
-      date: '2025-09-16',
-      time: '09:30',
-      price: 240,
-      status: 'confirmed'
-    },
-    {
-      clientName: 'Isabela Oliveira',
-      service: 'Penteado Noiva',
-      date: '2025-09-17',
-      time: '13:00',
-      price: 800,
-      status: 'pending'
-    },
-    {
-      clientName: 'Ricardo Mendes',
-      service: 'Corte Clássico',
-      date: '2025-09-18',
-      time: '10:00',
-      price: 180,
-      status: 'confirmed'
-    },
-    {
-      clientName: 'Carolina Silva',
-      service: 'Escova Progressiva',
-      date: '2025-09-19',
-      time: '15:00',
-      price: 300,
-      status: 'completed'
-    },
-    {
-      clientName: 'André Costa',
-      service: 'Barba Modelada',
-      date: '2025-09-20',
-      time: '11:30',
-      price: 150,
-      status: 'confirmed'
-    },
-    {
-      clientName: 'Mariana Santos',
-      service: 'Reflexos',
-      date: '2025-09-21',
-      time: '14:00',
-      price: 350,
-      status: 'pending'
-    },
-    {
-      clientName: 'Paulo Oliveira',
-      service: 'Corte + Barba Premium',
-      date: '2025-09-22',
-      time: '16:30',
-      price: 320,
-      status: 'confirmed'
-    },
-
-    // Agendamentos da última semana (23-30 de setembro de 2025)
-    {
-      clientName: 'Laura Ferreira',
-      service: 'Tratamento Intensivo',
-      date: '2025-09-23',
-      time: '10:30',
-      price: 450,
-      status: 'completed'
-    },
-    {
-      clientName: 'Gustavo Lima',
-      service: 'Corte Moderno',
-      date: '2025-09-24',
-      time: '13:00',
-      price: 220,
-      status: 'confirmed'
-    },
-    {
-      clientName: 'Camila Rodrigues',
-      service: 'Penteado Especial',
-      date: '2025-09-25',
-      time: '15:30',
-      price: 280,
-      status: 'pending'
-    },
-    {
-      clientName: 'Roberto Silva',
-      service: 'Barba Completa',
-      date: '2025-09-26',
-      time: '11:00',
-      price: 180,
-      status: 'confirmed'
-    },
-    {
-      clientName: 'Fernanda Costa',
-      service: 'Coloração + Corte',
-      date: '2025-09-27',
-      time: '14:30',
-      price: 620,
-      status: 'completed'
-    },
-    {
-      clientName: 'Marcelo Santos',
-      service: 'Corte Executivo',
-      date: '2025-09-28',
-      time: '09:00',
-      price: 250,
-      status: 'confirmed'
-    },
-    {
-      clientName: 'Tatiana Lima',
-      service: 'Hidratação + Escova',
-      date: '2025-09-29',
       time: '16:00',
-      price: 380,
-      status: 'pending'
-    },
-    {
-      clientName: 'Eduardo Ferreira',
-      service: 'Corte + Tratamento',
-      date: '2025-09-30',
-      time: '10:30',
-      price: 420,
-      status: 'confirmed'
+      price: 300,
+      status: 'pending',
+      hairdresserId: 'hd-1',
+      hairdresserName: 'Carlos Barber'
     }
   ]);
   appointments$ = this.appointmentsSubject.asObservable();
@@ -1139,13 +1106,13 @@ export class DataService {
 
   // Client profile (for client area)
   private clientProfileSubject = new BehaviorSubject<any>({
-    name: 'Cliente User',
-    email: 'cliente@example.com',
-    phone: '',
+    name: 'Fred Centeio',
+    email: 'fred.centeio@example.com',
+    phone: '+238 123 456 789',
     photoUrl: '',
-    address: '',
-    birthdate: '',
-    gender: ''
+    address: 'Praia, Cabo Verde',
+    birthdate: '1990-05-15',
+    gender: 'Masculino'
   });
   clientProfile$ = this.clientProfileSubject.asObservable();
 

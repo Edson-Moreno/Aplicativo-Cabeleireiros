@@ -320,63 +320,105 @@ export class MyHairdressersComponent implements OnInit {
   }
 
   private loadHairdressers() {
-    // Simular dados de cabeleireiros - em produção viria da API
-    this.hairdressers = [
-      {
-        id: '1',
-        name: 'Carlos Silva',
-        specialty: 'Cortes Masculinos',
-        rating: 4.8,
-        totalReviews: 156,
-        experience: 8,
-        location: 'Centro, Praia',
-        photoUrl: 'assets/default-user-photo.png',
-        isOnline: true,
-        services: ['Corte Masculino', 'Barba', 'Bigode'],
-        availability: ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta'],
-        lastAppointment: new Date('2025-09-01'),
-        totalAppointments: 45,
-        isFavorite: true,
-        priceRange: 'R$ 25-45',
-        languages: ['Português', 'Inglês']
-      },
-      {
-        id: '2',
-        name: 'Ana Santos',
-        specialty: 'Coloração e Tratamentos',
-        rating: 4.9,
-        totalReviews: 203,
-        experience: 12,
-        location: 'Plateau, Praia',
-        photoUrl: 'assets/default-user-photo.png',
-        isOnline: false,
-        services: ['Coloração', 'Tratamento Capilar', 'Escova'],
-        availability: ['Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'],
-        lastAppointment: new Date('2025-08-28'),
-        totalAppointments: 78,
-        isFavorite: true,
-        priceRange: 'R$ 80-150',
-        languages: ['Português', 'Francês']
-      },
-      {
-        id: '3',
-        name: 'Pedro Oliveira',
-        specialty: 'Penteados e Eventos',
-        rating: 4.7,
-        totalReviews: 89,
-        experience: 6,
-        location: 'Achada Grande, Praia',
-        photoUrl: 'assets/default-user-photo.png',
-        isOnline: true,
-        services: ['Penteado Noiva', 'Maquiagem', 'Unhas'],
-        availability: ['Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'],
-        lastAppointment: new Date('2025-08-15'),
-        totalAppointments: 32,
-        isFavorite: false,
-        priceRange: 'R$ 100-300',
-        languages: ['Português', 'Espanhol']
+    // Carregar cabeleireiros baseados nos agendamentos realizados
+    const appointments = this.dataService.getAppointments();
+    const clientAppointments = appointments.filter(app => app.clientName === 'Cliente User');
+
+    // Mapear cabeleireiros únicos dos agendamentos
+    const hairdresserMap = new Map<string, Hairdresser>();
+
+    clientAppointments.forEach(appointment => {
+      const hairdresserId = appointment.hairdresserId || `hd-${appointment.hairdresserName}`;
+      const hairdresserName = appointment.hairdresserName || 'Cabeleireiro';
+
+      if (!hairdresserMap.has(hairdresserId)) {
+        // Calcular estatísticas do cabeleireiro
+        const hairdresserAppointments = clientAppointments.filter(app =>
+          (app.hairdresserId === hairdresserId) || (app.hairdresserName === hairdresserName)
+        );
+
+        const completedAppointments = hairdresserAppointments.filter(app => app.status === 'completed');
+        const totalSpent = completedAppointments.reduce((sum, app) => sum + (app.price || 0), 0);
+        const avgRating = this.getAverageRatingForHairdresser(hairdresserId);
+
+        // Último agendamento
+        const lastAppointment = hairdresserAppointments
+          .filter(app => app.status === 'completed')
+          .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];
+
+        // Serviços oferecidos (baseados nos agendamentos)
+        const services = [...new Set(hairdresserAppointments.map(app => app.service))];
+
+        // Especialidade baseada nos serviços mais comuns
+        const specialty = this.getSpecialtyFromServices(services);
+
+        // Preço médio
+        const avgPrice = completedAppointments.length > 0
+          ? Math.round(totalSpent / completedAppointments.length)
+          : 200;
+
+        hairdresserMap.set(hairdresserId, {
+          id: hairdresserId,
+          name: hairdresserName,
+          specialty: specialty,
+          rating: avgRating,
+          totalReviews: completedAppointments.length,
+          experience: Math.floor(Math.random() * 10) + 5, // Simulado
+          location: 'Praia, Cabo Verde', // Localização padrão
+          photoUrl: 'assets/default-user-photo.png',
+          isOnline: Math.random() > 0.3, // 70% chance de estar online
+          services: services,
+          availability: ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta'], // Padrão
+          lastAppointment: lastAppointment ? new Date(lastAppointment.date) : undefined,
+          totalAppointments: hairdresserAppointments.length,
+          isFavorite: this.isHairdresserFavorite(hairdresserId),
+          priceRange: `CVE ${Math.max(100, avgPrice - 50)}-${avgPrice + 50}`,
+          languages: ['Português']
+        });
       }
-    ];
+    });
+
+    // Se não há agendamentos, mostrar cabeleireiros padrão
+    if (hairdresserMap.size === 0) {
+      this.hairdressers = [
+        {
+          id: 'hd-1',
+          name: 'Carlos Barber',
+          specialty: 'Cortes Masculinos',
+          rating: 4.8,
+          totalReviews: 45,
+          experience: 8,
+          location: 'Centro, Praia',
+          photoUrl: 'assets/default-user-photo.png',
+          isOnline: true,
+          services: ['Corte Masculino', 'Barba', 'Bigode'],
+          availability: ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta'],
+          totalAppointments: 0,
+          isFavorite: false,
+          priceRange: 'CVE 200-300',
+          languages: ['Português', 'Inglês']
+        },
+        {
+          id: 'hd-2',
+          name: 'Luisa Stylist',
+          specialty: 'Coloração e Tratamentos',
+          rating: 4.9,
+          totalReviews: 78,
+          experience: 12,
+          location: 'Plateau, Praia',
+          photoUrl: 'assets/default-user-photo.png',
+          isOnline: false,
+          services: ['Coloração', 'Tratamento Capilar', 'Escova'],
+          availability: ['Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'],
+          totalAppointments: 0,
+          isFavorite: false,
+          priceRange: 'CVE 400-600',
+          languages: ['Português', 'Francês']
+        }
+      ];
+    } else {
+      this.hairdressers = Array.from(hairdresserMap.values());
+    }
   }
 
   private loadSearchResults() {
@@ -493,6 +535,65 @@ export class MyHairdressersComponent implements OnInit {
 
   formatDate(date: Date): string {
     return date.toLocaleDateString('pt-BR');
+  }
+
+  // Métodos auxiliares para sincronização com agendamentos
+  private getAverageRatingForHairdresser(hairdresserId: string): number {
+    // Em produção, isso viria de um sistema de avaliações
+    // Por enquanto, simulamos uma avaliação baseada no número de agendamentos
+    const appointments = this.dataService.getAppointments();
+    const hairdresserAppointments = appointments.filter(app =>
+      (app.hairdresserId === hairdresserId) && app.status === 'completed'
+    );
+
+    // Avaliação base entre 4.0 e 5.0 baseada no número de agendamentos
+    const baseRating = 4.0;
+    const bonus = Math.min(hairdresserAppointments.length * 0.1, 1.0);
+    return Math.round((baseRating + bonus) * 10) / 10;
+  }
+
+  private getSpecialtyFromServices(services: string[]): string {
+    if (!services || services.length === 0) return 'Cabeleireiro Geral';
+
+    // Determinar especialidade baseada nos serviços mais comuns
+    const serviceKeywords = {
+      'Cortes Masculinos': ['corte masculino', 'barba', 'bigode', 'corte executivo'],
+      'Coloração e Tratamentos': ['coloração', 'tratamento', 'reflexos', 'mechas', 'alisamento'],
+      'Penteados e Eventos': ['penteado', 'noiva', 'evento', 'tranças africanas', 'box braids'],
+      'Cortes Femininos': ['corte feminino', 'escova', 'corte longo'],
+      'Tratamentos Capilares': ['hidratação', 'reconstrutor', 'botox', 'escova progressiva']
+    };
+
+    for (const [specialty, keywords] of Object.entries(serviceKeywords)) {
+      const matchCount = services.filter(service =>
+        keywords.some(keyword => service.toLowerCase().includes(keyword))
+      ).length;
+
+      if (matchCount > 0) {
+        return specialty;
+      }
+    }
+
+    return 'Cabeleireiro Geral';
+  }
+
+  private isHairdresserFavorite(hairdresserId: string): boolean {
+    // Verificar se o cabeleireiro tem agendamentos recentes ou múltiplos agendamentos
+    const appointments = this.dataService.getAppointments();
+    const hairdresserAppointments = appointments.filter(app =>
+      (app.hairdresserId === hairdresserId || app.hairdresserName === hairdresserId) &&
+      app.clientName === 'Cliente User'
+    );
+
+    // Considerar favorito se tem 2+ agendamentos ou agendamento recente
+    const hasMultipleAppointments = hairdresserAppointments.length >= 2;
+    const hasRecentAppointment = hairdresserAppointments.some(app => {
+      const appointmentDate = new Date(app.date);
+      const daysSince = (new Date().getTime() - appointmentDate.getTime()) / (1000 * 60 * 60 * 24);
+      return daysSince <= 30; // Último mês
+    });
+
+    return hasMultipleAppointments || hasRecentAppointment;
   }
 
   // Modal controls

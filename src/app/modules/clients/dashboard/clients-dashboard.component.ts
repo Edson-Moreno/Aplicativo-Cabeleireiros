@@ -438,14 +438,53 @@ export class ClientsDashboardComponent implements OnInit {
   constructor(private data: DataService) {}
 
   ngOnInit(): void {
+    this.loadClientProfile();
     this.loadBase();
     this.loadLocalState();
     this.minDate = this.localISO(new Date());
   }
 
+  private loadClientProfile(): void {
+    try {
+      const clientProfile = this.data.getClientProfile();
+      if (clientProfile?.name) {
+        this.currentClientName = clientProfile.name;
+      }
+    } catch (error) {
+      console.warn('Erro ao carregar perfil do cliente:', error);
+      // Mantém o valor padrão se houver erro
+    }
+  }
+
   private loadBase(): void {
-    const chat = this.data.getChatUsers();
-    this.hairdressers = (chat?.hairdressers || []).map((h:any) => ({ id:h.id, name:h.name, role:h.role }));
+    // Carregar cabeleireiros baseados nos agendamentos realizados (mesma lógica do My Hairdressers)
+    const appointments = this.data.getAppointments();
+    const clientAppointments = appointments.filter(app => app.clientName === this.currentClientName);
+
+    // Mapear cabeleireiros únicos dos agendamentos
+    const hairdresserMap = new Map<string, { id:string; name:string; role:string }>();
+
+    clientAppointments.forEach(appointment => {
+      const hairdresserId = appointment.hairdresserId || `hd-${appointment.hairdresserName}`;
+      const hairdresserName = appointment.hairdresserName || 'Cabeleireiro';
+
+      if (!hairdresserMap.has(hairdresserId)) {
+        hairdresserMap.set(hairdresserId, {
+          id: hairdresserId,
+          name: hairdresserName,
+          role: 'hairdresser'
+        });
+      }
+    });
+
+    // Se não há agendamentos, usar cabeleireiros padrão do chat
+    if (hairdresserMap.size === 0) {
+      const chat = this.data.getChatUsers();
+      this.hairdressers = (chat?.hairdressers || []).map((h:any) => ({ id:h.id, name:h.name, role:h.role }));
+    } else {
+      this.hairdressers = Array.from(hairdresserMap.values());
+    }
+
     this.availability = this.data.getAvailability();
     this.services = this.data.getHairstyles();
     this.applyServiceSort();
@@ -508,7 +547,43 @@ getFavorites(): string[] {
 }
 
 getFavoriteHairdressers(): Array<{ id:string; name:string; role:string }> {
-  return this.hairdressers.filter(h => this.favorites.has(h.id));
+  // Primeiro, tentar usar os favoritos salvos no localStorage
+  const savedFavorites = this.hairdressers.filter(h => this.favorites.has(h.id));
+
+  // Se não há favoritos salvos, determinar baseados no histórico de agendamentos
+  if (savedFavorites.length === 0) {
+    const appointments = this.data.getAppointments();
+    const clientAppointments = appointments.filter(app => app.clientName === this.currentClientName);
+
+    // Contar agendamentos por cabeleireiro
+    const hairdresserCount = new Map<string, number>();
+    clientAppointments.forEach(appointment => {
+      const hairdresserId = appointment.hairdresserId || `hd-${appointment.hairdresserName}`;
+      hairdresserCount.set(hairdresserId, (hairdresserCount.get(hairdresserId) || 0) + 1);
+    });
+
+    // Considerar favoritos aqueles com 2+ agendamentos ou agendamento recente
+    const favoriteIds = new Set<string>();
+    hairdresserCount.forEach((count, hairdresserId) => {
+      if (count >= 2) {
+        favoriteIds.add(hairdresserId);
+      }
+    });
+
+    // Também adicionar cabeleireiros com agendamentos recentes (último mês)
+    clientAppointments.forEach(appointment => {
+      const hairdresserId = appointment.hairdresserId || `hd-${appointment.hairdresserName}`;
+      const appointmentDate = new Date(appointment.date);
+      const daysSince = (new Date().getTime() - appointmentDate.getTime()) / (1000 * 60 * 60 * 24);
+      if (daysSince <= 30) {
+        favoriteIds.add(hairdresserId);
+      }
+    });
+
+    return this.hairdressers.filter(h => favoriteIds.has(h.id));
+  }
+
+  return savedFavorites;
 }
 
 rate(id: string, stars: number): void {
@@ -777,8 +852,23 @@ getNextAppointment(): any {
 
 getHairdresserName(hairdresserId: string): string {
   if (!hairdresserId) return 'Não especificado';
+
+  // Primeiro, tentar encontrar nos cabeleireiros carregados
   const hairdresser = this.hairdressers.find(h => h.id === hairdresserId);
-  return hairdresser ? hairdresser.name : 'Cabeleireiro não encontrado';
+  if (hairdresser) return hairdresser.name;
+
+  // Se não encontrou, tentar buscar nos agendamentos
+  const appointments = this.data.getAppointments();
+  const appointment = appointments.find(app =>
+    (app.hairdresserId === hairdresserId) ||
+    (app.hairdresserName && `hd-${app.hairdresserName}` === hairdresserId)
+  );
+
+  if (appointment) {
+    return appointment.hairdresserName || 'Cabeleireiro';
+  }
+
+  return 'Cabeleireiro não encontrado';
 }
 
 // Novos métodos para o dashboard aprimorado
