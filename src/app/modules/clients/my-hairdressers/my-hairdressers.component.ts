@@ -3,6 +3,8 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { DataService } from '../../../shared/data.service';
+import { HairdresserProfileComponent } from './hairdresser-profile.component';
+import { AppointmentBookingComponent } from './appointment-booking.component';
 
 interface Hairdresser {
   id: string;
@@ -26,7 +28,7 @@ interface Hairdresser {
 @Component({
   selector: 'app-my-hairdressers',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [CommonModule, FormsModule, RouterModule, HairdresserProfileComponent, AppointmentBookingComponent],
   template: `
     <div class="my-hairdressers-container">
       <!-- Header -->
@@ -269,6 +271,23 @@ interface Hairdresser {
           </div>
         </div>
       </div>
+
+      <!-- Hairdresser Profile Modal -->
+      <app-hairdresser-profile
+        [showProfile]="showProfile"
+        [selectedHairdresser]="selectedHairdresser"
+        (closeProfileEvent)="closeProfile()"
+        (scheduleAppointmentEvent)="openBookingFromProfile($event)"
+        (sendMessageEvent)="sendMessage($event)"
+      ></app-hairdresser-profile>
+
+      <!-- Appointment Booking Modal -->
+      <app-appointment-booking
+        [showBooking]="showBooking"
+        [selectedHairdresser]="selectedHairdresser"
+        (closeBookingEvent)="closeBooking()"
+        (confirmBookingEvent)="confirmBooking($event)"
+      ></app-appointment-booking>
     </div>
   `,
   styleUrls: ['./my-hairdressers.component.scss']
@@ -279,6 +298,11 @@ export class MyHairdressersComponent implements OnInit {
   activeFilter = 'all';
   sortBy = 'name';
   showSearchModal = false;
+
+  // Modal states
+  showProfile = false;
+  showBooking = false;
+  selectedHairdresser: Hairdresser | null = null;
 
   searchFilters = {
     specialty: '',
@@ -450,20 +474,6 @@ export class MyHairdressersComponent implements OnInit {
     console.log(`${hairdresser.isFavorite ? 'Adicionado aos' : 'Removido dos'} favoritos:`, hairdresser.name);
   }
 
-  viewProfile(hairdresser: Hairdresser) {
-    console.log('Ver perfil:', hairdresser.name);
-    // Navegar para página de perfil do cabeleireiro
-  }
-
-  scheduleAppointment(hairdresser: Hairdresser) {
-    console.log('Agendar com:', hairdresser.name);
-    // Abrir modal de agendamento
-  }
-
-  sendMessage(hairdresser: Hairdresser) {
-    console.log('Enviar mensagem para:', hairdresser.name);
-    // Abrir chat com o cabeleireiro
-  }
 
   openSearchModal() {
     this.showSearchModal = true;
@@ -483,5 +493,80 @@ export class MyHairdressersComponent implements OnInit {
 
   formatDate(date: Date): string {
     return date.toLocaleDateString('pt-BR');
+  }
+
+  // Modal controls
+  viewProfile(hairdresser: Hairdresser) {
+    this.selectedHairdresser = hairdresser;
+    this.showProfile = true;
+  }
+
+  closeProfile() {
+    this.showProfile = false;
+    this.selectedHairdresser = null;
+  }
+
+  scheduleAppointment(hairdresser: Hairdresser) {
+    this.selectedHairdresser = hairdresser;
+    this.showBooking = true;
+  }
+
+  openBookingFromProfile(hairdresser: Hairdresser) {
+    this.showProfile = false;
+    this.selectedHairdresser = hairdresser;
+    this.showBooking = true;
+  }
+
+  closeBooking() {
+    this.showBooking = false;
+    this.selectedHairdresser = null;
+  }
+
+  confirmBooking(bookingDetails: any) {
+    // Adicionar agendamento aos dados do serviço
+    const newAppointment = {
+      clientName: 'Cliente User', // Em produção, viria do usuário logado
+      service: bookingDetails.service,
+      date: bookingDetails.date,
+      time: bookingDetails.time,
+      price: bookingDetails.price,
+      status: 'confirmed',
+      hairdresserId: bookingDetails.hairdresserId,
+      notes: bookingDetails.notes
+    };
+
+    // Adicionar ao DataService
+    this.dataService.addAppointment(newAppointment);
+
+    // Fechar modal
+    this.showBooking = false;
+    this.selectedHairdresser = null;
+
+    // Mostrar confirmação
+    alert(`Agendamento confirmado com ${bookingDetails.hairdresserName}!\n\nServiço: ${bookingDetails.service}\nData: ${this.formatDate(new Date(bookingDetails.date))}\nHorário: ${bookingDetails.time}\n\nVocê será redirecionado para Meus Agendamentos.`);
+
+    // Em produção, redirecionar para meus-agendamentos
+    console.log('Redirecionando para Meus Agendamentos...');
+  }
+
+  sendMessage(hairdresser: Hairdresser) {
+    // Criar ou abrir conversa com o cabeleireiro
+    const conversation = this.dataService.getOrCreateConversationWith({
+      id: hairdresser.id,
+      name: hairdresser.name,
+      role: 'hairdresser'
+    });
+
+    // Definir como conversa ativa no chat
+    this.dataService.setChatTarget({
+      id: conversation.id.toString(),
+      name: hairdresser.name,
+      role: 'hairdresser'
+    });
+
+    // Em produção, navegar para a página de chat
+    alert(`Abrindo conversa com ${hairdresser.name}...\n\nEm produção, você seria redirecionado para o chat.`);
+
+    console.log('Abrindo chat com:', hairdresser.name);
   }
 }
