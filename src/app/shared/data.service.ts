@@ -1100,7 +1100,7 @@ export class DataService {
   // User profile (name and photo)
   private userProfileSubject = new BehaviorSubject<any>({
     name: 'Cabeleireiro',
-    photoUrl: 'assets/default-user-photo.png'
+    photoUrl: 'assets/default-user-photo.svg'
   });
   userProfile$ = this.userProfileSubject.asObservable();
 

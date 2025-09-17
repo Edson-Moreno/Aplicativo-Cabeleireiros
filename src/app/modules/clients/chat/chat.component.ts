@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
 import { DataService } from '../../../shared/data.service';
+import { ApiService } from '../../../core/services/api.service';
 
 interface ChatParticipant {
   id: string;
@@ -367,7 +368,7 @@ export class ClientChatComponent implements OnInit, OnDestroy {
   private subs: Subscription[] = [];
   private typingTimeout: any;
 
-  constructor(private dataService: DataService) {}
+  constructor(private dataService: DataService, private apiService: ApiService) {}
 
   ngOnInit(): void {
     this.loadHairdressers();
@@ -622,14 +623,32 @@ export class ClientChatComponent implements OnInit, OnDestroy {
   // Message Actions
   send(): void {
     const text = this.composeText.trim();
-    if (!text || this.activeConversationId == null) return;
+    if (!text || !this.activeParticipant) return;
 
-    // Send message as client (not hairdresser)
-    this.dataService.sendChatMessage(this.activeConversationId, text, 'client');
-    this.composeText = '';
-    this.refreshActive(true);
-    this.showQuickMessages = false;
-    this.showEmojiPicker = false;
+    // Send message via API
+    const messageData = {
+      receiverId: parseInt(this.activeParticipant.id),
+      content: text,
+      messageType: 'text'
+    };
+
+    this.apiService.sendMessage(messageData).subscribe({
+      next: (response) => {
+        if (response.success) {
+          this.composeText = '';
+          this.showQuickMessages = false;
+          this.showEmojiPicker = false;
+          // In a real app, you'd refresh messages or use WebSocket for real-time updates
+          alert('Mensagem enviada com sucesso!');
+        } else {
+          alert('Erro ao enviar mensagem: ' + (response.message || 'Erro desconhecido'));
+        }
+      },
+      error: (error) => {
+        console.error('Error sending message:', error);
+        alert('Erro ao enviar mensagem. Tente novamente.');
+      }
+    });
   }
 
   sendQuickMessage(msg: QuickMessage): void {

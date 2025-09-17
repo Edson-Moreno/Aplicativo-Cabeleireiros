@@ -113,7 +113,7 @@ export class HairdressersLayoutComponent implements OnInit {
   getUserPhoto(): string {
     // Em uma implementação real, isso viria do serviço de autenticação
     const userProfile = this.dataService.getUserProfile();
-    return userProfile?.photoUrl || 'assets/default-user-photo.png';
+    return userProfile?.photoUrl || 'assets/default-user-photo.svg';
   }
 
   getUserStatus(): string {

@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DataService } from '../../../shared/data.service';
+import { ApiService } from '../../../core/services/api.service';
 
 interface Rating {
   id: string;
@@ -455,7 +456,7 @@ export class ClientRatingsComponent implements OnInit {
   filterRating = '';
   sortBy = 'date';
 
-  constructor(private dataService: DataService) {}
+  constructor(private dataService: DataService, private apiService: ApiService) {}
 
   ngOnInit() {
     this.loadData();
@@ -691,37 +692,38 @@ export class ClientRatingsComponent implements OnInit {
   submitReview() {
     if (!this.selectedReview || this.newReview.rating === 0) return;
 
-    // Create new review
-    const review: Rating = {
-      id: Date.now().toString(),
-      hairdresserId: this.selectedReview.hairdresserId,
-      hairdresserName: this.selectedReview.hairdresserName,
-      hairdresserPhoto: this.selectedReview.hairdresserPhoto,
-      clientId: 'client1', // Would come from auth service
-      clientName: 'João Santos', // Would come from auth service
+    // Create rating via API
+    const ratingData = {
+      appointmentId: parseInt(this.selectedReview.appointmentId),
       rating: this.newReview.rating,
       comment: this.newReview.comment,
-      date: new Date(),
-      serviceType: this.selectedReview.serviceType,
-      appointmentId: this.selectedReview.appointmentId,
-      photos: this.newReview.photos
+      photos: this.newReview.photos,
+      isAnonymous: false
     };
 
-    // Add to my reviews
-    this.myReviews.unshift(review);
-    this.filteredReviews = [...this.myReviews];
+    this.apiService.createRating(ratingData).subscribe({
+      next: (response) => {
+        if (response.success) {
+          alert('Avaliação enviada com sucesso!');
 
-    // Remove from pending reviews
-    this.pendingReviews = this.pendingReviews.filter(r => r.id !== this.selectedReview!.id);
+          // Remove from pending reviews
+          this.pendingReviews = this.pendingReviews.filter(r => r.id !== this.selectedReview!.id);
 
-    // Recalculate stats
-    this.calculateClientStats();
+          // Close modal
+          this.closeReviewModal();
 
-    // Close modal
-    this.closeReviewModal();
-
-    // Show success message (would use a toast service in real app)
-    alert('Avaliação enviada com sucesso!');
+          // Reload data
+          this.loadData();
+          this.calculateClientStats();
+        } else {
+          alert('Erro ao enviar avaliação: ' + (response.message || 'Erro desconhecido'));
+        }
+      },
+      error: (error) => {
+        console.error('Error creating rating:', error);
+        alert('Erro ao enviar avaliação. Tente novamente.');
+      }
+    });
   }
 
   // Filter and sort methods

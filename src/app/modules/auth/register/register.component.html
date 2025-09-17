@@ -1,0 +1,295 @@
+<div class="register-container">
+  <div class="register-card">
+    <!-- Header -->
+    <div class="register-header">
+      <div class="logo-section">
+        <div class="logo">
+          <i class="fas fa-cut"></i>
+        </div>
+        <h1>Criar Conta</h1>
+        <p>Junte-se ao Salão de Beleza</p>
+      </div>
+    </div>
+
+    <!-- Registration Form -->
+    <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" class="register-form">
+      <!-- User Type Selection -->
+      <div class="form-group">
+        <label class="form-label">
+          <i class="fas fa-users"></i>
+          Tipo de Conta
+        </label>
+        <div class="user-type-grid">
+          <div
+            *ngFor="let type of userTypes"
+            class="user-type-card"
+            [class.selected]="userType?.value === type.value"
+            (click)="selectUserType(type.value)"
+          >
+            <div class="user-type-icon">
+              <i [class]="type.icon"></i>
+            </div>
+            <div class="user-type-content">
+              <h4>{{ type.label }}</h4>
+              <p>{{ type.description }}</p>
+            </div>
+            <div class="user-type-radio">
+              <input
+                type="radio"
+                [value]="type.value"
+                formControlName="userType"
+                [checked]="userType?.value === type.value"
+              />
+              <span class="radio-checkmark"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Name Fields -->
+      <div class="form-row">
+        <div class="form-group">
+          <label for="firstName" class="form-label">
+            <i class="fas fa-user"></i>
+            Primeiro Nome
+          </label>
+          <input
+            type="text"
+            id="firstName"
+            formControlName="firstName"
+            placeholder="João"
+            class="form-input"
+            [class.error]="firstName?.invalid && firstName?.touched"
+          />
+          <div class="error-message" *ngIf="firstName?.invalid && firstName?.touched">
+            <span *ngIf="firstName?.errors?.['required']">Nome é obrigatório</span>
+            <span *ngIf="firstName?.errors?.['minlength']">Mínimo 2 caracteres</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="lastName" class="form-label">
+            <i class="fas fa-user"></i>
+            Sobrenome
+          </label>
+          <input
+            type="text"
+            id="lastName"
+            formControlName="lastName"
+            placeholder="Silva"
+            class="form-input"
+            [class.error]="lastName?.invalid && lastName?.touched"
+          />
+          <div class="error-message" *ngIf="lastName?.invalid && lastName?.touched">
+            <span *ngIf="lastName?.errors?.['required']">Sobrenome é obrigatório</span>
+            <span *ngIf="lastName?.errors?.['minlength']">Mínimo 2 caracteres</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Contact Fields -->
+      <div class="form-row">
+        <div class="form-group">
+          <label for="email" class="form-label">
+            <i class="fas fa-envelope"></i>
+            Email
+          </label>
+          <input
+            type="email"
+            id="email"
+            formControlName="email"
+            placeholder="joao@email.com"
+            class="form-input"
+            [class.error]="email?.invalid && email?.touched"
+          />
+          <div class="error-message" *ngIf="email?.invalid && email?.touched">
+            <span *ngIf="email?.errors?.['required']">Email é obrigatório</span>
+            <span *ngIf="email?.errors?.['email']">Email inválido</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="phone" class="form-label">
+            <i class="fas fa-phone"></i>
+            Telefone
+          </label>
+          <input
+            type="tel"
+            id="phone"
+            formControlName="phone"
+            placeholder="+238 999 999 999"
+            class="form-input"
+            [class.error]="phone?.invalid && phone?.touched"
+          />
+          <div class="error-message" *ngIf="phone?.invalid && phone?.touched">
+            <span *ngIf="phone?.errors?.['required']">Telefone é obrigatório</span>
+            <span *ngIf="phone?.errors?.['pattern']">Formato inválido</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Password Fields -->
+      <div class="form-row">
+        <div class="form-group">
+          <label for="password" class="form-label">
+            <i class="fas fa-lock"></i>
+            Senha
+          </label>
+          <div class="input-wrapper">
+            <input
+              [type]="showPassword ? 'text' : 'password'"
+              id="password"
+              formControlName="password"
+              placeholder="Crie uma senha forte"
+              class="form-input"
+              [class.error]="password?.invalid && password?.touched"
+            />
+            <button
+              type="button"
+              class="password-toggle"
+              (click)="togglePasswordVisibility()"
+            >
+              <i [class]="showPassword ? 'fas fa-eye-slash' : 'fas fa-eye'"></i>
+            </button>
+          </div>
+          <div class="password-strength" *ngIf="password?.value">
+            <div class="strength-meter">
+              <div
+                class="strength-fill"
+                [class.weak]="password?.value?.length < 8"
+                [class.medium]="password?.value?.length >= 8 && password?.value?.length < 12"
+                [class.strong]="password?.value?.length >= 12"
+              ></div>
+            </div>
+            <span class="strength-text">
+              {{ password?.value?.length < 8 ? 'Fraca' : password?.value?.length < 12 ? 'Média' : 'Forte' }}
+            </span>
+          </div>
+          <div class="error-message" *ngIf="password?.invalid && password?.touched">
+            <span *ngIf="password?.errors?.['required']">Senha é obrigatória</span>
+            <span *ngIf="password?.errors?.['minlength']">Mínimo 8 caracteres</span>
+            <span *ngIf="password?.errors?.['invalidPassword']">Deve conter maiúscula, minúscula, número e símbolo</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="confirmPassword" class="form-label">
+            <i class="fas fa-lock"></i>
+            Confirmar Senha
+          </label>
+          <div class="input-wrapper">
+            <input
+              [type]="showConfirmPassword ? 'text' : 'password'"
+              id="confirmPassword"
+              formControlName="confirmPassword"
+              placeholder="Confirme sua senha"
+              class="form-input"
+              [class.error]="confirmPassword?.invalid && confirmPassword?.touched"
+            />
+            <button
+              type="button"
+              class="password-toggle"
+              (click)="toggleConfirmPasswordVisibility()"
+            >
+              <i [class]="showConfirmPassword ? 'fas fa-eye-slash' : 'fas fa-eye'"></i>
+            </button>
+          </div>
+          <div class="error-message" *ngIf="registerForm.errors?.['passwordMismatch'] && confirmPassword?.touched">
+            <span>Senhas não coincidem</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Terms and Conditions -->
+      <div class="form-group">
+        <div class="checkbox-group">
+          <label class="checkbox-label">
+            <input type="checkbox" formControlName="acceptTerms" />
+            <span class="checkmark"></span>
+            <span class="checkbox-text">
+              Aceito os <a href="#" target="_blank">Termos de Uso</a> e
+              <a href="#" target="_blank">Política de Privacidade</a>
+            </span>
+          </label>
+          <div class="error-message" *ngIf="acceptTerms?.invalid && acceptTerms?.touched">
+            <span>Você deve aceitar os termos</span>
+          </div>
+        </div>
+
+        <div class="checkbox-group">
+          <label class="checkbox-label">
+            <input type="checkbox" formControlName="acceptMarketing" />
+            <span class="checkmark"></span>
+            <span class="checkbox-text">
+              Aceito receber comunicações de marketing
+            </span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Error/Success Messages -->
+      <div class="alert alert-error" *ngIf="registerError">
+        <i class="fas fa-exclamation-triangle"></i>
+        {{ registerError }}
+      </div>
+
+      <div class="alert alert-success" *ngIf="registerSuccess">
+        <i class="fas fa-check-circle"></i>
+        {{ registerSuccess }}
+      </div>
+
+      <!-- Submit Button -->
+      <button
+        type="submit"
+        class="btn-register"
+        [disabled]="isLoading"
+      >
+        <span *ngIf="!isLoading">
+          <i class="fas fa-user-plus"></i>
+          Criar Conta
+        </span>
+        <span *ngIf="isLoading" class="loading">
+          <i class="fas fa-spinner fa-spin"></i>
+          Criando conta...
+        </span>
+      </button>
+    </form>
+
+    <!-- Login Link -->
+    <div class="login-link">
+      <p>Já tem uma conta?
+        <a routerLink="/auth/login" class="login-btn">
+          Fazer login
+        </a>
+      </p>
+    </div>
+
+    <!-- Social Register -->
+    <div class="social-register">
+      <div class="divider">
+        <span>ou</span>
+      </div>
+      <div class="social-buttons">
+        <button class="btn-social google">
+          <i class="fab fa-google"></i>
+          Continuar com Google
+        </button>
+        <button class="btn-social facebook">
+          <i class="fab fa-facebook-f"></i>
+          Continuar com Facebook
+        </button>
+      </div>
+      <p class="keycloak-note">
+        <i class="fas fa-info-circle"></i>
+        Pronto para integração com Keycloak
+      </p>
+    </div>
+  </div>
+
+  <!-- Background Elements -->
+  <div class="background-elements">
+    <div class="floating-shape shape-1"></div>
+    <div class="floating-shape shape-2"></div>
+    <div class="floating-shape shape-3"></div>
+  </div>
+</div>

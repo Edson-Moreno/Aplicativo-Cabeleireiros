@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule, Router } from '@angular/router';
 import { DataService } from '../../../shared/data.service';
+import { ApiService } from '../../../core/services/api.service';
 import { HairdresserProfileComponent } from './hairdresser-profile.component';
 import { AppointmentBookingComponent } from './appointment-booking.component';
 
@@ -312,7 +313,7 @@ export class MyHairdressersComponent implements OnInit {
 
   searchResults: Hairdresser[] = [];
 
-  constructor(private dataService: DataService, private router: Router) {}
+  constructor(private dataService: DataService, private apiService: ApiService, private router: Router) {}
 
   ngOnInit() {
     this.loadHairdressers();
@@ -320,105 +321,78 @@ export class MyHairdressersComponent implements OnInit {
   }
 
   private loadHairdressers() {
-    // Carregar cabeleireiros baseados nos agendamentos realizados
-    const appointments = this.dataService.getAppointments();
-    const clientAppointments = appointments.filter(app => app.clientName === 'Cliente User');
-
-    // Mapear cabeleireiros únicos dos agendamentos
-    const hairdresserMap = new Map<string, Hairdresser>();
-
-    clientAppointments.forEach(appointment => {
-      const hairdresserId = appointment.hairdresserId || `hd-${appointment.hairdresserName}`;
-      const hairdresserName = appointment.hairdresserName || 'Cabeleireiro';
-
-      if (!hairdresserMap.has(hairdresserId)) {
-        // Calcular estatísticas do cabeleireiro
-        const hairdresserAppointments = clientAppointments.filter(app =>
-          (app.hairdresserId === hairdresserId) || (app.hairdresserName === hairdresserName)
-        );
-
-        const completedAppointments = hairdresserAppointments.filter(app => app.status === 'completed');
-        const totalSpent = completedAppointments.reduce((sum, app) => sum + (app.price || 0), 0);
-        const avgRating = this.getAverageRatingForHairdresser(hairdresserId);
-
-        // Último agendamento
-        const lastAppointment = hairdresserAppointments
-          .filter(app => app.status === 'completed')
-          .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];
-
-        // Serviços oferecidos (baseados nos agendamentos)
-        const services = [...new Set(hairdresserAppointments.map(app => app.service))];
-
-        // Especialidade baseada nos serviços mais comuns
-        const specialty = this.getSpecialtyFromServices(services);
-
-        // Preço médio
-        const avgPrice = completedAppointments.length > 0
-          ? Math.round(totalSpent / completedAppointments.length)
-          : 200;
-
-        hairdresserMap.set(hairdresserId, {
-          id: hairdresserId,
-          name: hairdresserName,
-          specialty: specialty,
-          rating: avgRating,
-          totalReviews: completedAppointments.length,
-          experience: Math.floor(Math.random() * 10) + 5, // Simulado
-          location: 'Praia, Cabo Verde', // Localização padrão
-          photoUrl: 'assets/default-user-photo.png',
-          isOnline: Math.random() > 0.3, // 70% chance de estar online
-          services: services,
-          availability: ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta'], // Padrão
-          lastAppointment: lastAppointment ? new Date(lastAppointment.date) : undefined,
-          totalAppointments: hairdresserAppointments.length,
-          isFavorite: this.isHairdresserFavorite(hairdresserId),
-          priceRange: `CVE ${Math.max(100, avgPrice - 50)}-${avgPrice + 50}`,
-          languages: ['Português']
-        });
+    // Carregar cabeleireiros da API
+    this.apiService.getHairdressers().subscribe({
+      next: (response) => {
+        if (response.success && response.data) {
+          // Mapear dados da API para o formato esperado pelo componente
+          this.hairdressers = response.data.map((hd: any) => ({
+            id: hd.id.toString(),
+            name: hd.name,
+            specialty: this.getSpecialtyFromServices(hd.specialization || []),
+            rating: hd.rating || 4.5,
+            totalReviews: hd.total_reviews || hd.totalAppointments || 0,
+            experience: 5, // Valor padrão
+            location: 'Praia, Cabo Verde',
+            photoUrl: hd.photoUrl || 'assets/default-user-photo.svg',
+            isOnline: hd.status === 'online',
+            services: hd.specialization || ['Cortes', 'Tratamentos'],
+            availability: ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta'],
+            totalAppointments: hd.totalAppointments || 0,
+            isFavorite: false, // Pode ser implementado depois
+            priceRange: 'CVE 200-500',
+            languages: ['Português']
+          }));
+        } else {
+          console.error('Erro ao carregar cabeleireiros:', response.message);
+          this.loadFallbackHairdressers();
+        }
+      },
+      error: (error) => {
+        console.error('Erro na API de cabeleireiros:', error);
+        this.loadFallbackHairdressers();
       }
     });
+  }
 
-    // Se não há agendamentos, mostrar cabeleireiros padrão
-    if (hairdresserMap.size === 0) {
-      this.hairdressers = [
-        {
-          id: 'hd-1',
-          name: 'Carlos Barber',
-          specialty: 'Cortes Masculinos',
-          rating: 4.8,
-          totalReviews: 45,
-          experience: 8,
-          location: 'Centro, Praia',
-          photoUrl: 'assets/default-user-photo.png',
-          isOnline: true,
-          services: ['Corte Masculino', 'Barba', 'Bigode'],
-          availability: ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta'],
-          totalAppointments: 0,
-          isFavorite: false,
-          priceRange: 'CVE 200-300',
-          languages: ['Português', 'Inglês']
-        },
-        {
-          id: 'hd-2',
-          name: 'Luisa Stylist',
-          specialty: 'Coloração e Tratamentos',
-          rating: 4.9,
-          totalReviews: 78,
-          experience: 12,
-          location: 'Plateau, Praia',
-          photoUrl: 'assets/default-user-photo.png',
-          isOnline: false,
-          services: ['Coloração', 'Tratamento Capilar', 'Escova'],
-          availability: ['Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'],
-          totalAppointments: 0,
-          isFavorite: false,
-          priceRange: 'CVE 400-600',
-          languages: ['Português', 'Francês']
-        }
-      ];
-    } else {
-      this.hairdressers = Array.from(hairdresserMap.values());
-    }
+  private loadFallbackHairdressers() {
+    // Fallback para dados mock se a API falhar
+    this.hairdressers = [
+      {
+        id: 'hd-1',
+        name: 'Carlos Barber',
+        specialty: 'Cortes Masculinos',
+        rating: 4.8,
+        totalReviews: 45,
+        experience: 8,
+        location: 'Centro, Praia',
+        photoUrl: 'assets/default-user-photo.svg',
+        isOnline: true,
+        services: ['Corte Masculino', 'Barba', 'Bigode'],
+        availability: ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta'],
+        totalAppointments: 0,
+        isFavorite: false,
+        priceRange: 'CVE 200-300',
+        languages: ['Português', 'Inglês']
+      },
+      {
+        id: 'hd-2',
+        name: 'Luisa Stylist',
+        specialty: 'Coloração e Tratamentos',
+        rating: 4.9,
+        totalReviews: 78,
+        experience: 12,
+        location: 'Plateau, Praia',
+        photoUrl: 'assets/default-user-photo.svg',
+        isOnline: false,
+        services: ['Coloração', 'Tratamento Capilar', 'Escova'],
+        availability: ['Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'],
+        totalAppointments: 0,
+        isFavorite: false,
+        priceRange: 'CVE 400-600',
+        languages: ['Português', 'Francês']
+      }
+    ];
   }
 
   private loadSearchResults() {
@@ -432,7 +406,7 @@ export class MyHairdressersComponent implements OnInit {
         totalReviews: 124,
         experience: 10,
         location: 'Centro, Praia',
-        photoUrl: 'assets/default-user-photo.png',
+        photoUrl: 'assets/default-user-photo.svg',
         isOnline: true,
         services: ['Corte Feminino', 'Escova', 'Coloração'],
         availability: ['Segunda', 'Terça', 'Quarta', 'Sexta'],

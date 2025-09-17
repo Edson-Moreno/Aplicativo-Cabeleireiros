@@ -1,5 +1,4 @@
 import { Routes } from '@angular/router';
-import { AppointmentsComponent } from './appointments/appointments.component';
 import { ClientsDashboardComponent } from './dashboard/clients-dashboard.component';
 import { Profile } from './profile/profile';
 import { MyAppointments } from './my-appointments/my-appointments';
@@ -18,7 +17,6 @@ export const clientsRoutes: Routes = [
   { path: 'notifications', component: ClientNotificationsComponent },
   { path: 'settings', component: ClientSettingsComponent },
   { path: 'my-appointments', component: MyAppointments },
-  { path: 'appointments', component: AppointmentsComponent },
   { path: 'special-requests', component: ClientSpecialRequestsComponent },
   { path: 'ratings', component: ClientRatingsComponent }
 ];

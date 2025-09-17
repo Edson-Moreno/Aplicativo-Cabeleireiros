@@ -2,6 +2,7 @@ import { Component, OnInit, HostListener, ElementRef } from '@angular/core';
 import { RouterModule, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { DataService } from '../../../shared/data.service';
+import { ApiService } from '../../../core/services/api.service';
 
 @Component({
   selector: 'app-clients-navigation',
@@ -96,7 +97,12 @@ export class ClientsNavigationComponent implements OnInit {
   unreadMessagesCount = 0;
   showUserMenu = false;
 
-  constructor(private dataService: DataService, private router: Router, private elementRef: ElementRef) {}
+  constructor(
+    private dataService: DataService,
+    private router: Router,
+    private elementRef: ElementRef,
+    private apiService: ApiService
+  ) {}
 
   ngOnInit() {
     // Initialize counts from DataService
@@ -173,7 +179,39 @@ export class ClientsNavigationComponent implements OnInit {
     this.router.navigate(['/clients/notifications']);
   }
 
-  logout(): void {
-    console.log('Logout');
+  async logout(): Promise<void> {
+    try {
+      console.log('Iniciando logout do cliente...');
+
+      // Chamar API de logout
+      await this.apiService.logout().toPromise();
+
+      console.log('Logout realizado com sucesso na API');
+
+      // Limpar dados locais
+      localStorage.removeItem('auth_token');
+      localStorage.removeItem('user_role');
+      localStorage.removeItem('user_profile');
+      localStorage.removeItem('clientProfile');
+
+      // Fechar menu do usuário
+      this.showUserMenu = false;
+
+      // Redirecionar para login
+      this.router.navigate(['/auth/login']);
+
+      console.log('Logout completo - redirecionando para login');
+
+    } catch (error) {
+      console.error('Erro durante logout:', error);
+
+      // Mesmo com erro na API, fazer logout local
+      localStorage.removeItem('auth_token');
+      localStorage.removeItem('user_role');
+      localStorage.removeItem('user_profile');
+      localStorage.removeItem('clientProfile');
+      this.showUserMenu = false;
+      this.router.navigate(['/auth/login']);
+    }
   }
 }

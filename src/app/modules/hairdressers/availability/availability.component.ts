@@ -1,6 +1,7 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
+import { ApiService } from '../../../core/services/api.service';
 
 @Component({
   selector: 'app-availability',
@@ -861,7 +862,7 @@ import { CommonModule } from '@angular/common';
     }
   `]
 })
-export class AvailabilityComponent {
+export class AvailabilityComponent implements OnInit {
   workingDays: any[] = [];
 
   newDay = {
@@ -877,18 +878,80 @@ export class AvailabilityComponent {
     endTime: ''
   };
 
+  constructor(private apiService: ApiService) {}
+
+  ngOnInit() {
+    this.loadAvailability();
+  }
+
+  loadAvailability() {
+    this.apiService.getAvailability().subscribe({
+      next: (response) => {
+        if (response.success && response.data) {
+          this.workingDays = response.data.map((item: any) => ({
+            id: item.id,
+            day: this.mapDayOfWeekToPortuguese(item.day_of_week),
+            startTime: item.start_time,
+            endTime: item.end_time
+          }));
+        }
+      },
+      error: (error) => {
+        console.error('Error loading availability:', error);
+        // Keep empty array if error
+      }
+    });
+  }
+
+  private mapDayOfWeekToPortuguese(day: string): string {
+    const mapping: {[key: string]: string} = {
+      'monday': 'Segunda-feira',
+      'tuesday': 'Terça-feira',
+      'wednesday': 'Quarta-feira',
+      'thursday': 'Quinta-feira',
+      'friday': 'Sexta-feira',
+      'saturday': 'Sábado',
+      'sunday': 'Domingo'
+    };
+    return mapping[day] || day;
+  }
+
+  private mapPortugueseToDayOfWeek(day: string): string {
+    const mapping: {[key: string]: string} = {
+      'Segunda-feira': 'monday',
+      'Terça-feira': 'tuesday',
+      'Quarta-feira': 'wednesday',
+      'Quinta-feira': 'thursday',
+      'Sexta-feira': 'friday',
+      'Sábado': 'saturday',
+      'Domingo': 'sunday'
+    };
+    return mapping[day] || day;
+  }
+
   addWorkingDay() {
     if (this.newDay.day && this.newDay.startTime && this.newDay.endTime) {
-      const existingDay = this.workingDays.find(d => d.day === this.newDay.day);
-      if (existingDay) {
-        if (confirm('Este dia já existe. Deseja substituir?')) {
-          existingDay.startTime = this.newDay.startTime;
-          existingDay.endTime = this.newDay.endTime;
+      const dayOfWeek = this.mapPortugueseToDayOfWeek(this.newDay.day);
+
+      this.apiService.createAvailability({
+        dayOfWeek,
+        startTime: this.newDay.startTime,
+        endTime: this.newDay.endTime
+      }).subscribe({
+        next: (response) => {
+          if (response.success) {
+            alert('Horário adicionado com sucesso!');
+            this.newDay.day = '';
+            this.loadAvailability(); // Reload the list
+          } else {
+            alert('Erro ao adicionar horário: ' + (response.message || 'Erro desconhecido'));
+          }
+        },
+        error: (error) => {
+          console.error('Error adding availability:', error);
+          alert('Erro ao adicionar horário. Tente novamente.');
         }
-      } else {
-        this.workingDays.push({ ...this.newDay });
-      }
-      this.newDay.day = '';
+      });
     }
   }
 
@@ -899,8 +962,29 @@ export class AvailabilityComponent {
 
   saveEdit() {
     if (this.editingIndex !== null) {
-      this.workingDays[this.editingIndex] = { ...this.editDayData };
-      this.cancelEdit();
+      const day = this.workingDays[this.editingIndex];
+      if (day.id) {
+        const dayOfWeek = this.mapPortugueseToDayOfWeek(this.editDayData.day);
+
+        this.apiService.updateAvailability(day.id, {
+          startTime: this.editDayData.startTime,
+          endTime: this.editDayData.endTime
+        }).subscribe({
+          next: (response) => {
+            if (response.success) {
+              alert('Horário atualizado com sucesso!');
+              this.cancelEdit();
+              this.loadAvailability(); // Reload the list
+            } else {
+              alert('Erro ao atualizar horário: ' + (response.message || 'Erro desconhecido'));
+            }
+          },
+          error: (error) => {
+            console.error('Error updating availability:', error);
+            alert('Erro ao atualizar horário. Tente novamente.');
+          }
+        });
+      }
     }
   }
 
@@ -911,7 +995,23 @@ export class AvailabilityComponent {
 
   removeDay(index: number) {
     if (confirm('Tem certeza que deseja remover este dia?')) {
-      this.workingDays.splice(index, 1);
+      const day = this.workingDays[index];
+      if (day.id) {
+        this.apiService.deleteAvailability(day.id).subscribe({
+          next: (response) => {
+            if (response.success) {
+              alert('Horário removido com sucesso!');
+              this.loadAvailability(); // Reload the list
+            } else {
+              alert('Erro ao remover horário: ' + (response.message || 'Erro desconhecido'));
+            }
+          },
+          error: (error) => {
+            console.error('Error removing availability:', error);
+            alert('Erro ao remover horário. Tente novamente.');
+          }
+        });
+      }
     }
   }
 

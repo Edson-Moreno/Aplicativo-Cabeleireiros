@@ -1,0 +1,206 @@
+<!-- Hairdresser Creation Modal -->
+<div class="modal-backdrop" (click)="onClose()"></div>
+
+<div class="modal-container">
+  <!-- Modal Header -->
+  <div class="modal-header">
+    <div class="header-content">
+      <div class="header-icon">
+        <i class="fas fa-user-plus"></i>
+      </div>
+      <div class="header-text">
+        <h2>Criar Novo Cabeleireiro</h2>
+        <p>Adicione um novo profissional à equipe</p>
+      </div>
+    </div>
+    <button class="close-btn" (click)="onClose()" title="Fechar">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+
+  <!-- Success Message -->
+  <div *ngIf="showSuccessMessage" class="success-message">
+    <div class="success-icon">
+      <i class="fas fa-check-circle"></i>
+    </div>
+    <div class="success-content">
+      <h3>Cabeleireiro criado com sucesso!</h3>
+      <p>As credenciais foram enviadas para o email do profissional.</p>
+    </div>
+  </div>
+
+  <!-- Error Message -->
+  <div *ngIf="errorMessage" class="error-message">
+    <i class="fas fa-exclamation-triangle"></i>
+    <span>{{ errorMessage }}</span>
+  </div>
+
+  <!-- Form -->
+  <form [formGroup]="hairdresserForm" (ngSubmit)="onSubmit()" class="hairdresser-form">
+
+    <!-- Personal Information Section -->
+    <div class="form-section">
+      <h3 class="section-title">
+        <i class="fas fa-user"></i>
+        Informações Pessoais
+      </h3>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="firstName">Primeiro Nome *</label>
+          <input
+            type="text"
+            id="firstName"
+            formControlName="firstName"
+            placeholder="Digite o primeiro nome"
+            [class.error]="getFieldError('firstName')"
+          />
+          <span class="error-text" *ngIf="getFieldError('firstName')">{{ getFieldError('firstName') }}</span>
+        </div>
+
+        <div class="form-group">
+          <label for="lastName">Sobrenome *</label>
+          <input
+            type="text"
+            id="lastName"
+            formControlName="lastName"
+            placeholder="Digite o sobrenome"
+            [class.error]="getFieldError('lastName')"
+          />
+          <span class="error-text" *ngIf="getFieldError('lastName')">{{ getFieldError('lastName') }}</span>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="email">Email *</label>
+          <input
+            type="email"
+            id="email"
+            formControlName="email"
+            placeholder="exemplo@email.com"
+            [class.error]="getFieldError('email')"
+          />
+          <span class="error-text" *ngIf="getFieldError('email')">{{ getFieldError('email') }}</span>
+        </div>
+
+        <div class="form-group">
+          <label for="phone">Telefone *</label>
+          <input
+            type="tel"
+            id="phone"
+            formControlName="phone"
+            placeholder="+238 999 999 999"
+            [class.error]="getFieldError('phone')"
+          />
+          <span class="error-text" *ngIf="getFieldError('phone')">{{ getFieldError('phone') }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Professional Information Section -->
+    <div class="form-section">
+      <h3 class="section-title">
+        <i class="fas fa-briefcase"></i>
+        Informações Profissionais
+      </h3>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="specialty">Especialidade *</label>
+          <select
+            id="specialty"
+            formControlName="specialty"
+            [class.error]="getFieldError('specialty')"
+          >
+            <option value="">Selecione uma especialidade</option>
+            <option value="corte-masculino">Corte Masculino</option>
+            <option value="corte-feminino">Corte Feminino</option>
+            <option value="colocacao">Coloração</option>
+            <option value="penteados">Penteados</option>
+            <option value="barba">Barba</option>
+            <option value="manicure">Manicure/Pedicure</option>
+            <option value="massagem">Massagem</option>
+            <option value="geral">Geral</option>
+          </select>
+          <span class="error-text" *ngIf="getFieldError('specialty')">{{ getFieldError('specialty') }}</span>
+        </div>
+
+        <div class="form-group">
+          <label for="experience">Anos de Experiência *</label>
+          <input
+            type="number"
+            id="experience"
+            formControlName="experience"
+            placeholder="0"
+            min="0"
+            [class.error]="getFieldError('experience')"
+          />
+          <span class="error-text" *ngIf="getFieldError('experience')">{{ getFieldError('experience') }}</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="bio">Biografia (Opcional)</label>
+        <textarea
+          id="bio"
+          formControlName="bio"
+          placeholder="Conte um pouco sobre a experiência e especialidades do profissional..."
+          rows="3"
+          maxlength="500"
+          [class.error]="getFieldError('bio')"
+        ></textarea>
+        <span class="char-count">{{ hairdresserForm.get('bio')?.value?.length || 0 }}/500</span>
+        <span class="error-text" *ngIf="getFieldError('bio')">{{ getFieldError('bio') }}</span>
+      </div>
+    </div>
+
+    <!-- Account Information Section -->
+    <div class="form-section">
+      <h3 class="section-title">
+        <i class="fas fa-lock"></i>
+        Informações da Conta
+      </h3>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="password">Senha *</label>
+          <input
+            type="password"
+            id="password"
+            formControlName="password"
+            placeholder="Mínimo 6 caracteres"
+            [class.error]="getFieldError('password')"
+          />
+          <span class="error-text" *ngIf="getFieldError('password')">{{ getFieldError('password') }}</span>
+        </div>
+
+        <div class="form-group">
+          <label for="confirmPassword">Confirmar Senha *</label>
+          <input
+            type="password"
+            id="confirmPassword"
+            formControlName="confirmPassword"
+            placeholder="Digite a senha novamente"
+            [class.error]="getFieldError('confirmPassword')"
+          />
+          <span class="error-text" *ngIf="getFieldError('confirmPassword')">{{ getFieldError('confirmPassword') }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Footer -->
+    <div class="modal-footer">
+      <button type="button" class="btn-secondary" (click)="onClose()" [disabled]="isLoading">
+        <i class="fas fa-times"></i>
+        Cancelar
+      </button>
+
+      <button type="submit" class="btn-primary" [disabled]="isLoading || hairdresserForm.invalid">
+        <i class="fas fa-spinner fa-spin" *ngIf="isLoading"></i>
+        <i class="fas fa-user-plus" *ngIf="!isLoading"></i>
+        {{ isLoading ? 'Criando...' : 'Criar Cabeleireiro' }}
+      </button>
+    </div>
+  </form>
+</div>

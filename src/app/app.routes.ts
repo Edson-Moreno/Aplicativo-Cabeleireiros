@@ -2,8 +2,28 @@ import { Routes } from '@angular/router';
 import { AdminLayoutComponent } from './modules/admin/layout/admin-layout.component';
 import { HairdressersLayoutComponent } from './modules/hairdressers/layout/hairdressers-layout.component';
 import { ClientsLayoutComponent } from './modules/clients/layout/clients-layout.component';
+import { AuthLayoutComponent } from './modules/auth/auth-layout/auth-layout.component';
 
 export const routes: Routes = [
+  {
+    path: 'auth',
+    component: AuthLayoutComponent,
+    children: [
+      {
+        path: 'login',
+        loadComponent: () => import('./modules/auth/login/login.component').then(m => m.LoginComponent)
+      },
+      {
+        path: 'register',
+        loadComponent: () => import('./modules/auth/register/register.component').then(m => m.RegisterComponent)
+      },
+      {
+        path: '',
+        redirectTo: 'login',
+        pathMatch: 'full'
+      }
+    ]
+  },
   {
     path: 'admin',
     component: AdminLayoutComponent,
@@ -36,7 +56,7 @@ export const routes: Routes = [
   },
   {
     path: '',
-    redirectTo: '/admin',
+    redirectTo: '/auth/login',
     pathMatch: 'full'
   }
 ];

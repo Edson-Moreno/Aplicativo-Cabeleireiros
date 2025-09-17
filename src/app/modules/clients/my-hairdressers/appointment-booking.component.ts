@@ -2,6 +2,7 @@ import { Component, Input, Output, EventEmitter, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DataService } from '../../../shared/data.service';
+import { ApiService } from '../../../core/services/api.service';
 
 interface Hairdresser {
   id: string;
@@ -206,7 +207,7 @@ export class AppointmentBookingComponent implements OnInit {
   minDate = '';
   maxDate = '';
 
-  constructor(private dataService: DataService) {}
+  constructor(private dataService: DataService, private apiService: ApiService) {}
 
   ngOnInit() {
     this.setDateLimits();
@@ -358,20 +359,31 @@ export class AppointmentBookingComponent implements OnInit {
   confirmBooking() {
     if (!this.isBookingValid()) return;
 
-    const bookingDetails = {
-      hairdresserId: this.selectedHairdresser?.id,
-      hairdresserName: this.selectedHairdresser?.name,
-      service: this.selectedService?.name,
-      date: this.bookingData.date,
-      time: this.bookingData.time,
-      price: this.selectedService?.price,
-      duration: this.selectedService?.duration,
-      notes: this.bookingData.notes,
-      status: 'confirmed'
+    // Create appointment via API
+    const appointmentData = {
+      hairdresserId: parseInt(this.selectedHairdresser?.id || '0'),
+      scheduledAt: `${this.bookingData.date}T${this.bookingData.time}:00`,
+      durationMinutes: this.selectedService?.duration || 60,
+      serviceType: this.selectedService?.name || '',
+      price: this.selectedService?.price || 0,
+      notes: this.bookingData.notes
     };
 
-    this.confirmBookingEvent.emit(bookingDetails);
-    this.closeBooking();
+    this.apiService.createAppointment(appointmentData).subscribe({
+      next: (response) => {
+        if (response.success) {
+          alert('Agendamento criado com sucesso!');
+          this.confirmBookingEvent.emit(response.data);
+          this.closeBooking();
+        } else {
+          alert('Erro ao criar agendamento: ' + (response.message || 'Erro desconhecido'));
+        }
+      },
+      error: (error) => {
+        console.error('Error creating appointment:', error);
+        alert('Erro ao criar agendamento. Tente novamente.');
+      }
+    });
   }
 
   closeBooking() {

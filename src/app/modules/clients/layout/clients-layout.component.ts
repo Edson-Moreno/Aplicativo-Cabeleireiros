@@ -105,7 +105,7 @@ export class ClientsLayoutComponent implements OnInit {
   getUserPhoto(): string {
     // Em uma implementação real, isso viria do serviço de autenticação
     const clientProfile = this.dataService.getClientProfile();
-    return clientProfile?.photoUrl || 'assets/default-user-photo.png';
+    return clientProfile?.photoUrl || 'assets/default-user-photo.svg';
   }
 
   getUserStatus(): string {

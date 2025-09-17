@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { Router } from '@angular/router';
 import { DataService } from '../../../shared/data.service';
+import { ApiService } from '../../../core/services/api.service';
 
 @Component({
   selector: 'app-hairdressers-navigation',
@@ -45,7 +46,7 @@ export class HairdressersNavigationComponent implements OnInit {
   salonLogoUrl: string = 'assets/default-salon-logo.png'; // Placeholder, replace with actual admin-defined logo URL
   salonName: string = 'Salão de Beleza'; // Placeholder, replace with actual salon name from admin
 
-  userPhotoUrl: string = 'assets/default-user-photo.png';
+  userPhotoUrl: string = 'assets/default-user-photo.svg';
   userName: string = 'Cabeleireiro';
 
   showUserMenu: boolean = false;
@@ -60,7 +61,12 @@ export class HairdressersNavigationComponent implements OnInit {
   private prevNotificationIds = new Set<number>();
   private prevTotalMessagesCount = 0;
 
-  constructor(public dataService: DataService, private elementRef: ElementRef, private router: Router) {}
+  constructor(
+    public dataService: DataService,
+    private elementRef: ElementRef,
+    private router: Router,
+    private apiService: ApiService
+  ) {}
 
   ngOnInit(): void {
     this.dataService.notifications$.subscribe(notifications => {
@@ -153,9 +159,38 @@ export class HairdressersNavigationComponent implements OnInit {
     this.showUserMenu = !this.showUserMenu;
   }
 
-  logout(): void {
-    // Implement logout logic here
-    console.log('Logout clicked');
+  async logout(): Promise<void> {
+    try {
+      console.log('Iniciando logout...');
+
+      // Chamar API de logout
+      await this.apiService.logout().toPromise();
+
+      console.log('Logout realizado com sucesso na API');
+
+      // Limpar dados locais
+      localStorage.removeItem('auth_token');
+      localStorage.removeItem('user_role');
+      localStorage.removeItem('user_profile');
+
+      // Fechar menu do usuário
+      this.showUserMenu = false;
+
+      // Redirecionar para login
+      this.router.navigate(['/auth/login']);
+
+      console.log('Logout completo - redirecionando para login');
+
+    } catch (error) {
+      console.error('Erro durante logout:', error);
+
+      // Mesmo com erro na API, fazer logout local
+      localStorage.removeItem('auth_token');
+      localStorage.removeItem('user_role');
+      localStorage.removeItem('user_profile');
+      this.showUserMenu = false;
+      this.router.navigate(['/auth/login']);
+    }
   }
 
   toggleSettingsModal(event: Event): void {

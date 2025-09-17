@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterModule, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { DataService } from '../../../shared/data.service';
+import { ApiService } from '../../../core/services/api.service';
 import { CalendarComponent } from './calendar.component';
 
 @Component({
@@ -28,31 +29,66 @@ export class HairdressersDashboardComponent implements OnInit {
   todayStatus: 'all' | 'confirmed' | 'completed' | 'pending' | 'cancelled' = 'all';
   todaySort: 'time-asc' | 'time-desc' | 'price-asc' | 'price-desc' = 'time-asc';
 
-  constructor(private dataService: DataService, private router: Router) {}
+  constructor(private dataService: DataService, private apiService: ApiService, private router: Router) {}
 
   ngOnInit() {
     this.loadDashboardData();
   }
 
   loadDashboardData() {
-    // Carregar estatísticas dos agendamentos
-    this.appointmentStats = this.dataService.getAppointmentStats();
+    // Load hairdresser's appointments from API (assuming hairdresser ID is 1 for now)
+    this.apiService.getAppointments({ hairdresserId: 1 }).subscribe({
+      next: (response) => {
+        if (response.success && response.data) {
+          const appointments = response.data;
+          this.appointmentStats = {
+            total: appointments.length,
+            pending: appointments.filter((a: any) => a.status === 'scheduled').length,
+            confirmed: appointments.filter((a: any) => a.status === 'confirmed').length,
+            completed: appointments.filter((a: any) => a.status === 'completed').length,
+            cancelled: appointments.filter((a: any) => a.status === 'cancelled').length
+          };
 
-    // Carregar estatísticas de receita
-    this.revenueStats = this.dataService.getRevenueStats();
+          const completedAppointments = appointments.filter((a: any) => a.status === 'completed');
+          this.revenueStats = {
+            totalRevenue: completedAppointments.reduce((sum: number, a: any) => sum + (a.price || 0), 0),
+            averageRevenue: completedAppointments.length > 0
+              ? completedAppointments.reduce((sum: number, a: any) => sum + (a.price || 0), 0) / completedAppointments.length
+              : 0
+          };
 
-    // Carregar estatísticas de horas de trabalho
-    this.workHoursStats = this.dataService.getWorkHoursStats();
+          this.completionRate = this.appointmentStats.total > 0
+            ? (this.appointmentStats.completed / this.appointmentStats.total) * 100
+            : 0;
+        }
+      },
+      error: (error) => {
+        console.error('Error loading appointments:', error);
+        // Fallback to mock data
+        this.appointmentStats = this.dataService.getAppointmentStats();
+        this.revenueStats = this.dataService.getRevenueStats();
+        this.completionRate = this.appointmentStats.total > 0
+          ? (this.appointmentStats.completed / this.appointmentStats.total) * 100
+          : 0;
+      }
+    });
 
-    // Calcular taxa de conclusão
-    this.completionRate = this.appointmentStats.total > 0
-      ? (this.appointmentStats.completed / this.appointmentStats.total) * 100
-      : 0;
+    // Load hairdresser's ratings
+    this.apiService.getRatingsByHairdresser(1).subscribe({
+      next: (response) => {
+        if (response.success && response.data) {
+          // Process ratings data if needed
+        }
+      },
+      error: (error) => {
+        console.error('Error loading ratings:', error);
+      }
+    });
 
-    // Carregar agendamentos de hoje
+    // Load today's appointments from API
     this.loadTodaysAppointments();
 
-    // Preparar dados para gráficos
+    // Prepare chart data
     this.prepareAppointmentChartData();
     this.prepareRevenueByServiceData();
     this.preparePopularHairstyles();
@@ -129,13 +165,33 @@ export class HairdressersDashboardComponent implements OnInit {
   }
 
   loadTodaysAppointments() {
-    // Usar data LOCAL (evita mudar para o dia anterior em UTC)
+    // Load today's appointments for the hairdresser
     const today = this.getTodayISO();
-    const allAppointments = this.dataService.getAppointments();
-
-    this.todaysAppointments = allAppointments
-      .filter(appointment => appointment.date === today)
-      .sort((a, b) => a.time.localeCompare(b.time));
+    this.apiService.getAppointments({ hairdresserId: 1, date: today }).subscribe({
+      next: (response) => {
+        if (response.success && response.data) {
+          this.todaysAppointments = response.data.map((app: any) => ({
+            id: app.id,
+            clientName: app.client?.user?.first_name + ' ' + app.client?.user?.last_name,
+            service: app.service_type,
+            date: new Date(app.scheduled_at).toISOString().split('T')[0],
+            time: new Date(app.scheduled_at).toTimeString().slice(0, 5),
+            price: app.price,
+            status: app.status,
+            notes: app.notes,
+            duration: app.duration_minutes
+          })).sort((a: any, b: any) => a.time.localeCompare(b.time));
+        }
+      },
+      error: (error) => {
+        console.error('Error loading today\'s appointments:', error);
+        // Fallback to mock data
+        const allAppointments = this.dataService.getAppointments();
+        this.todaysAppointments = allAppointments
+          .filter(appointment => appointment.date === today)
+          .sort((a, b) => a.time.localeCompare(b.time));
+      }
+    });
   }
 
   private getTodayISO(): string {

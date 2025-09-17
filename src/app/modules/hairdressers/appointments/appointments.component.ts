@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { DataService } from '../../../shared/data.service';
 import { ActivatedRoute } from '@angular/router';
+import { ApiService } from '../../../core/services/api.service';
 
 @Component({
   selector: 'app-hairdressers-appointments',
@@ -10,6 +11,15 @@ import { ActivatedRoute } from '@angular/router';
   imports: [FormsModule, CommonModule],
   template: `
     <section class="appointments">
+      <!-- Success Message -->
+      <div *ngIf="showSuccessMessage" class="success-message">
+        <i class="fas fa-check-circle"></i>
+        <span>{{ successMessage }}</span>
+        <button (click)="showSuccessMessage=false" class="close-btn">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+
       <h2>Centro de Agendamentos Profissional</h2>
 
       <!-- Header com Data e Hora -->
@@ -209,10 +219,24 @@ import { ActivatedRoute } from '@angular/router';
             </h3>
             <p class="section-description">{{ getTabDescription(activeTab) }}</p>
           </div>
-          <button class="btn-primary" (click)="createNewAppointment()">
-            <i class="fas fa-plus"></i>
-            Novo Agendamento
-          </button>
+          <div class="header-actions">
+            <button class="btn-secondary debug-btn" (click)="debugAppointmentData()" title="Debug - Verificar sincronização de dados">
+              <i class="fas fa-bug"></i>
+              Debug
+            </button>
+            <button class="btn-secondary api-btn" (click)="forceApiReload()" title="Forçar recarregamento da API">
+              <i class="fas fa-sync-alt"></i>
+              API Reload
+            </button>
+            <button class="btn-secondary clear-btn" (click)="clearSavedData()" title="Limpar dados salvos e voltar aos originais">
+              <i class="fas fa-trash-alt"></i>
+              Limpar Dados
+            </button>
+            <button class="btn-primary" (click)="createNewAppointment()">
+              <i class="fas fa-plus"></i>
+              Novo Agendamento
+            </button>
+          </div>
         </div>
 
         <!-- Lista de Agendamentos por Status -->
@@ -316,8 +340,8 @@ import { ActivatedRoute } from '@angular/router';
                 </button>
 
                 <button (click)="deleteAppointmentFromItem(appointment)"
-                       class="btn-action btn-delete"
-                       title="Excluir agendamento">
+                        class="btn-action btn-delete"
+                        title="Excluir agendamento">
                   <i class="fas fa-trash"></i>
                   Excluir
                 </button>
@@ -691,6 +715,72 @@ import { ActivatedRoute } from '@angular/router';
       border-bottom: 2px solid #e5e7eb;
     }
 
+    .header-actions {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+    }
+
+    .debug-btn {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%) !important;
+      color: white !important;
+      border: none !important;
+      padding: 0.5rem 0.75rem !important;
+      border-radius: 8px !important;
+      font-size: 0.8rem !important;
+      font-weight: 600 !important;
+      cursor: pointer !important;
+      transition: all 0.3s ease !important;
+      display: flex !important;
+      align-items: center !important;
+      gap: 0.25rem !important;
+    }
+
+    .debug-btn:hover {
+      transform: translateY(-1px) !important;
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3) !important;
+    }
+
+    .api-btn {
+      background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%) !important;
+      color: white !important;
+      border: none !important;
+      padding: 0.5rem 0.75rem !important;
+      border-radius: 8px !important;
+      font-size: 0.8rem !important;
+      font-weight: 600 !important;
+      cursor: pointer !important;
+      transition: all 0.3s ease !important;
+      display: flex !important;
+      align-items: center !important;
+      gap: 0.25rem !important;
+    }
+
+    .api-btn:hover {
+      transform: translateY(-1px) !important;
+      box-shadow: 0 4px 12px rgba(6, 182, 212, 0.3) !important;
+    }
+
+    .clear-btn {
+      background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%) !important;
+      color: white !important;
+      border: none !important;
+      padding: 0.5rem 0.75rem !important;
+      border-radius: 8px !important;
+      font-size: 0.8rem !important;
+      font-weight: 600 !important;
+      cursor: pointer !important;
+      transition: all 0.3s ease !important;
+      display: flex !important;
+      align-items: center !important;
+      gap: 0.25rem !important;
+    }
+
+    .clear-btn:hover {
+      transform: translateY(-1px) !important;
+      box-shadow: 0 4px 12px rgba(220, 38, 38, 0.3) !important;
+    }
+
     .results-count {
       background: linear-gradient(135deg, #e0e7ff 0%, #c7d2fe 100%);
       color: #1e40af;
@@ -992,6 +1082,7 @@ import { ActivatedRoute } from '@angular/router';
       box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
     }
 
+
     /* Status Tabs */
     .status-tabs {
       display: flex;
@@ -1133,6 +1224,51 @@ import { ActivatedRoute } from '@angular/router';
       font-style: italic;
     }
 
+    /* Success Message */
+    .success-message {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: white;
+      padding: 1rem 1.5rem;
+      border-radius: 12px;
+      margin-bottom: 2rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+      animation: slideIn 0.3s ease-out;
+    }
+
+    .success-message i {
+      font-size: 1.25rem;
+    }
+
+    .success-message .close-btn {
+      background: none;
+      border: none;
+      color: white;
+      font-size: 1rem;
+      cursor: pointer;
+      padding: 0.25rem;
+      border-radius: 4px;
+      margin-left: auto;
+      transition: background 0.3s ease;
+    }
+
+    .success-message .close-btn:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    @keyframes slideIn {
+      from {
+        transform: translateY(-20px);
+        opacity: 0;
+      }
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+
     /* Responsive Design */
     @media (max-width: 768px) {
       .appointments {
@@ -1157,6 +1293,21 @@ import { ActivatedRoute } from '@angular/router';
         flex-direction: column;
         gap: 1rem;
         align-items: stretch;
+      }
+
+      .header-actions {
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .debug-btn {
+        font-size: 0.75rem !important;
+        padding: 0.4rem 0.6rem !important;
+      }
+
+      .api-btn {
+        font-size: 0.75rem !important;
+        padding: 0.4rem 0.6rem !important;
       }
 
       .modal {
@@ -1186,6 +1337,11 @@ import { ActivatedRoute } from '@angular/router';
 
       .tab-button span {
         font-size: 0.8rem;
+      }
+
+      .success-message {
+        padding: 0.875rem 1.25rem;
+        font-size: 0.9rem;
       }
     }
   `]
@@ -1224,13 +1380,22 @@ export class HairdressersAppointmentsComponent implements OnInit {
     notes: ''
   };
 
-  constructor(private dataService: DataService, private route: ActivatedRoute) {}
+  constructor(
+    private dataService: DataService,
+    private route: ActivatedRoute,
+    private apiService: ApiService
+  ) {}
 
   ngOnInit() {
-    this.appointments = this.dataService.getAppointments();
-    this.filteredAppointments = [...this.appointments];
+    // Load hairstyles for service mapping
     const hairstyles = this.dataService.getHairstyles();
     hairstyles.forEach(h => this.hairstylesMap.set(h.name, h));
+
+    // Load appointments from API (one-time load)
+    this.loadAppointments();
+
+    // Start real-time refresh for hairdresser appointments
+    this.startRealTimeRefresh();
 
     // Deep-link: abrir a página diretamente numa marcação específica (cliente/data/hora)
     // Suporta também:
@@ -1303,18 +1468,79 @@ export class HairdressersAppointmentsComponent implements OnInit {
     return this.filteredAppointments.filter(a => a.status === status).length;
   }
 
-  // Mapeamento robusto de item exibido -> índice real no array original
+  // CORREÇÃO: Busca APENAS no array LOCAL (dados da API)
   private findIndexOfAppointmentItem(a: any): number {
-    return this.findAppointmentIndex(a?.clientName || '', a?.date || '', a?.time || '');
+    console.log('🔍 Procurando agendamento APENAS no array LOCAL:', a);
+    console.log('📊 Array local tem:', this.appointments.length, 'itens');
+
+    // Busca por ID no array local
+    if (a.id) {
+      const localIndex = this.appointments.findIndex(app => app.id === a.id);
+      console.log('🔎 Busca por ID no array local:', a.id, 'Resultado:', localIndex);
+
+      if (localIndex !== -1) {
+        console.log('✅ Encontrado por ID no array local no índice:', localIndex);
+        return localIndex;
+      }
+    }
+
+    // Busca por múltiplos critérios no array local
+    const localIndex = this.appointments.findIndex(app =>
+      app.clientName === a.clientName &&
+      app.date === a.date &&
+      app.time === a.time &&
+      app.service === a.service
+    );
+
+    console.log('🌍 Busca por múltiplos critérios no array local:', localIndex);
+
+    if (localIndex !== -1) {
+      console.log('✅ Encontrado por múltiplos critérios no array local no índice:', localIndex);
+      return localIndex;
+    }
+
+    // Último fallback: busca por nome e data apenas
+    const fallbackIndex = this.appointments.findIndex(app =>
+      app.clientName === a.clientName &&
+      app.date === a.date &&
+      app.service === a.service
+    );
+
+    console.log('🔄 Último fallback (sem horário):', fallbackIndex);
+
+    if (fallbackIndex !== -1) {
+      console.log('✅ Encontrado por nome/data/serviço no array local no índice:', fallbackIndex);
+      return fallbackIndex;
+    }
+
+    console.log('❌ Agendamento não encontrado no array local');
+    return -1;
   }
 
   // Ações acionadas pela UI (usando o item atual da lista filtrada)
   updateStatusFromItem(a: any, newStatus: 'pending' | 'confirmed' | 'completed' | 'cancelled' | 'no-show'): void {
+    console.log('🎯 Botão clicado:', newStatus, 'para agendamento:', a);
+    console.log('📊 Array de agendamentos atual:', this.appointments.length, 'itens');
+    console.log('🔍 Procurando índice do agendamento...');
+
     const idx = this.findIndexOfAppointmentItem(a);
+    console.log('📍 Índice encontrado:', idx);
+
     if (idx !== -1) {
+      console.log('✅ Chamando updateStatus com índice:', idx);
       this.updateStatus(idx, newStatus);
+      console.log(`✅ Status do agendamento atualizado para: ${newStatus}`);
     } else {
-      console.warn('Agendamento não encontrado para updateStatusFromItem', a);
+      console.error('❌ Agendamento não encontrado para updateStatusFromItem', a);
+      console.log('🔍 Verificando se agendamento existe no array local...');
+      const existsInLocal = this.appointments.some(app => app.id === a.id);
+      console.log('📍 Existe no array local:', existsInLocal);
+
+      console.log('🔍 Verificando dataService...');
+      const allAppointments = this.dataService.getAppointments();
+      console.log('📊 Total no dataService:', allAppointments.length);
+      const existsInDataService = allAppointments.some(app => app.id === a.id);
+      console.log('📍 Existe no dataService:', existsInDataService);
     }
   }
 
@@ -1400,19 +1626,61 @@ export class HairdressersAppointmentsComponent implements OnInit {
   }
 
   updateStatus(index: number, newStatus: string) {
-    this.dataService.updateAppointment(index, {
-      ...this.appointments[index],
-      status: newStatus
-    });
-    this.appointments = this.dataService.getAppointments();
-    this.filterAppointments();
+    console.log('🎯 updateStatus chamado com índice:', index, 'novo status:', newStatus);
+    console.log('📊 Array local tem:', this.appointments.length, 'itens');
+
+    // CORREÇÃO: Atualizar DIRETAMENTE no array LOCAL (dados da API)
+    if (index >= 0 && index < this.appointments.length) {
+      const originalAppointment = this.appointments[index];
+      console.log('👤 Agendamento encontrado no índice', index, ':', originalAppointment);
+
+      if (originalAppointment) {
+        console.log('✅ Atualizando agendamento no array LOCAL...');
+
+        // Update the appointment directly in the local array
+        const updatedAppointment = {
+          ...originalAppointment,
+          status: newStatus
+        };
+
+        this.appointments[index] = updatedAppointment;
+        console.log('✅ Agendamento atualizado no array local');
+
+        // 💾 SALVAR NO LOCALSTORAGE para persistir após refresh
+        this.saveAppointmentsToLocalStorage();
+
+        // Reaplicar filtros para refletir as mudanças
+        this.filterAppointments();
+        console.log('🎯 Filtros reaplicados após atualização');
+
+        // Show success message
+        const statusText = this.getStatusText(newStatus);
+        this.showSuccess(`Agendamento de ${originalAppointment.clientName} atualizado para: ${statusText}`);
+        console.log(`✅ Status do agendamento atualizado para: ${newStatus}`);
+      }
+    } else {
+      console.error('❌ Índice inválido para atualização:', index);
+      console.log('📊 Array local tem', this.appointments.length, 'itens');
+      console.log('🔢 Índice solicitado:', index);
+    }
   }
 
   editAppointment(index: number) {
-    this.editingIndex = index;
-    this.isEditing = true;
-    this.appointmentFormData = { ...this.appointments[index] };
-    this.showModal = true;
+    console.log('✏️ editAppointment chamado com índice:', index);
+    console.log('📊 Array local tem:', this.appointments.length, 'itens');
+
+    if (index >= 0 && index < this.appointments.length) {
+      const appointmentToEdit = this.appointments[index];
+      console.log('👤 Agendamento para editar:', appointmentToEdit);
+
+      this.editingIndex = index;
+      this.isEditing = true;
+      this.appointmentFormData = { ...appointmentToEdit };
+      this.showModal = true;
+      console.log('✅ Modal de edição aberto');
+    } else {
+      console.error('❌ Índice inválido para edição:', index);
+    }
   }
 
   createNewAppointment() {
@@ -1431,13 +1699,50 @@ export class HairdressersAppointmentsComponent implements OnInit {
   }
 
   saveAppointment() {
+    console.log('💾 saveAppointment chamado - Editando:', this.isEditing, 'Índice:', this.editingIndex);
+
     if (this.isEditing && this.editingIndex !== null) {
-      this.dataService.updateAppointment(this.editingIndex, this.appointmentFormData);
+      console.log('✏️ Editando agendamento existente no índice:', this.editingIndex);
+
+      if (this.editingIndex >= 0 && this.editingIndex < this.appointments.length) {
+        // CORREÇÃO: Atualizar DIRETAMENTE no array LOCAL
+        const originalAppointment = this.appointments[this.editingIndex];
+        console.log('👤 Agendamento original:', originalAppointment);
+
+        const updatedAppointment = {
+          ...originalAppointment,
+          ...this.appointmentFormData
+        };
+
+        this.appointments[this.editingIndex] = updatedAppointment;
+        console.log('✅ Agendamento atualizado no array local');
+      } else {
+        console.error('❌ Índice inválido para edição:', this.editingIndex);
+      }
     } else {
-      this.dataService.addAppointment(this.appointmentFormData);
+      console.log('➕ Criando novo agendamento');
+
+      // CORREÇÃO: Adicionar DIRETAMENTE no array LOCAL
+      const newAppointment = {
+        ...this.appointmentFormData,
+        id: Math.max(0, ...this.appointments.map(a => a.id || 0)) + 1,
+        hairdresserId: 'hd-1',
+        hairdresserName: 'Carlos Barber',
+        status: this.appointmentFormData.status || 'pending'
+      };
+
+      this.appointments.unshift(newAppointment); // Adicionar no início
+      console.log('✅ Novo agendamento adicionado ao array local');
     }
-    this.appointments = this.dataService.getAppointments();
+
+    // 💾 SALVAR NO LOCALSTORAGE após qualquer mudança
+    this.saveAppointmentsToLocalStorage();
+
+    // Reaplicar filtros
     this.filterAppointments();
+    console.log('🎯 Filtros reaplicados após salvar');
+
+    this.showSuccess(this.isEditing ? 'Agendamento editado com sucesso!' : 'Novo agendamento criado com sucesso!');
     this.closeModal();
   }
 
@@ -1448,10 +1753,35 @@ export class HairdressersAppointmentsComponent implements OnInit {
   }
 
   deleteAppointment(index: number) {
+    console.log('🗑️ deleteAppointment chamado com índice:', index);
+
     if (confirm('Tem certeza que deseja excluir este agendamento?')) {
-      this.dataService.deleteAppointment(index);
-      this.appointments = this.dataService.getAppointments();
-      this.filterAppointments();
+      console.log('📊 Array local tem:', this.appointments.length, 'itens');
+
+      if (index >= 0 && index < this.appointments.length) {
+        const appointmentToDelete = this.appointments[index];
+        console.log('👤 Agendamento a ser excluído:', appointmentToDelete);
+
+        // CORREÇÃO: Remover DIRETAMENTE do array LOCAL
+        this.appointments.splice(index, 1);
+        console.log('✅ Agendamento removido do array local');
+
+        // 💾 SALVAR NO LOCALSTORAGE após exclusão
+        this.saveAppointmentsToLocalStorage();
+
+        // Reaplicar filtros
+        this.filterAppointments();
+        console.log('🎯 Filtros reaplicados após exclusão');
+
+        this.showSuccess(`Agendamento de ${appointmentToDelete.clientName} excluído com sucesso`);
+        console.log('Agendamento excluído com sucesso');
+      } else {
+        console.error('❌ Índice inválido para exclusão:', index);
+        console.log('📊 Array local tem', this.appointments.length, 'itens');
+        console.log('🔢 Índice solicitado:', index);
+      }
+    } else {
+      console.log('❌ Exclusão cancelada pelo usuário');
     }
   }
 
@@ -1701,4 +2031,232 @@ export class HairdressersAppointmentsComponent implements OnInit {
       return new Date();
     }
   }
+
+
+  loadAppointments() {
+    console.log('🔄 Iniciando carregamento de agendamentos...');
+
+    // 📂 PRIMEIRO: Tentar carregar dados salvos no localStorage
+    const savedAppointments = this.loadAppointmentsFromLocalStorage();
+    if (savedAppointments && savedAppointments.length > 0) {
+      console.log('✅ Usando dados salvos no localStorage');
+      this.appointments = savedAppointments;
+      this.filteredAppointments = [...this.appointments];
+      this.filterAppointments();
+      return; // Não fazer chamada da API se temos dados salvos
+    }
+
+    // 🔄 SEGUNDO: Se não há dados salvos, fazer chamada da API
+    console.log('🔄 Nenhum dado salvo encontrado, carregando da API...');
+
+    this.apiService.getAppointments({ hairdresserId: 1 }).subscribe({
+      next: (response) => {
+        console.log('📡 Resposta da API recebida:', response);
+
+        if (response.success && response.data) {
+          console.log('✅ Dados válidos da API, processando...');
+          this.appointments = response.data.map((app: any) => ({
+            id: app.id,
+            clientName: app.client_name || 'Cliente',
+            service: app.service_type,
+            date: new Date(app.scheduled_at).toISOString().split('T')[0],
+            time: new Date(app.scheduled_at).toTimeString().slice(0, 5),
+            price: app.price,
+            status: app.status === 'scheduled' ? 'pending' : app.status,
+            hairdresserId: app.hairdresser_id,
+            hairdresserName: 'Maria Cabeleireira',
+            notes: app.notes,
+            duration: app.duration_minutes,
+            clientPhone: app.client_phone || ''
+          }));
+
+          console.log('📊 Agendamentos processados da API:', this.appointments.length, 'itens');
+          console.log('👤 Primeiro agendamento da API:', this.appointments[0]);
+
+          // 💾 Salvar os dados da API no localStorage para futuras sessões
+          this.saveAppointmentsToLocalStorage();
+
+          this.filteredAppointments = [...this.appointments];
+          this.filterAppointments();
+        } else {
+          console.log('⚠️ Resposta da API sem dados válidos, usando dados mock...');
+          // Fallback to mock data
+          this.loadMockAppointments();
+        }
+      },
+      error: (error) => {
+        console.error('❌ Erro ao carregar agendamentos da API:', error);
+        console.log('🔄 Usando dados mock como fallback...');
+        // Fallback to mock data
+        this.loadMockAppointments();
+      }
+    });
+  }
+
+  private loadMockAppointments() {
+    // Filter appointments for current hairdresser
+    // Use more flexible filtering to handle different hairdresserId formats
+    this.appointments = this.dataService.getAppointments()
+      .filter((app: any) => {
+        // Handle different hairdresserId formats (1, '1', 'hd-1', etc.)
+        const appHairdresserId = app.hairdresserId?.toString() || '';
+        return appHairdresserId === '1' || appHairdresserId === 'hd-1' || appHairdresserId === '';
+      })
+      .sort((a: any, b: any) => {
+        const dateA = new Date(`${a.date}T${a.time}`);
+        const dateB = new Date(`${b.date}T${b.time}`);
+        return dateB.getTime() - dateA.getTime(); // Most recent first
+      });
+    this.filteredAppointments = [...this.appointments];
+  }
+
+  private startRealTimeRefresh() {
+    // Import AutoRefreshService if not already imported
+    import('../../../shared/auto-refresh.service').then(({ AutoRefreshService }) => {
+      const autoRefreshService = new AutoRefreshService(this.apiService, this.dataService);
+
+      // Start real-time refresh for hairdresser appointments
+      autoRefreshService.startRealTimeAppointmentRefresh(
+        'hairdresser-appointments',
+        'hairdresser',
+        1, // hairdresser ID
+        (newAppointments: any[]) => {
+          // Update appointments when data changes
+          // Use more flexible filtering to handle different hairdresserId formats
+          this.appointments = newAppointments.filter((app: any) => {
+            // Handle different hairdresserId formats (1, '1', 'hd-1', etc.)
+            const appHairdresserId = app.hairdresserId?.toString() || '';
+            return appHairdresserId === '1' || appHairdresserId === 'hd-1' || appHairdresserId === '';
+          });
+          this.filterAppointments();
+        }
+      );
+
+      // Store reference for cleanup
+      (this as any).autoRefreshService = autoRefreshService;
+    });
+  }
+
+  ngOnDestroy() {
+    // Stop real-time refresh when component is destroyed
+    if ((this as any).autoRefreshService) {
+      (this as any).autoRefreshService.stopRealTimeAppointmentRefresh('hairdresser-appointments');
+    }
+  }
+
+  // Force refresh method for manual updates
+  private forceRefreshAppointments() {
+    // Use more flexible filtering to handle different hairdresserId formats
+    this.appointments = this.dataService.getAppointments()
+      .filter((app: any) => {
+        // Handle different hairdresserId formats (1, '1', 'hd-1', etc.)
+        const appHairdresserId = app.hairdresserId?.toString() || '';
+        return appHairdresserId === '1' || appHairdresserId === 'hd-1' || appHairdresserId === '';
+      })
+      .sort((a: any, b: any) => {
+        const dateA = new Date(`${a.date}T${a.time}`);
+        const dateB = new Date(`${b.date}T${b.time}`);
+        return dateB.getTime() - dateA.getTime(); // Most recent first
+      });
+
+    this.filterAppointments();
+  }
+
+  // Success message properties
+  successMessage: string = '';
+  showSuccessMessage: boolean = false;
+
+  // Method to show success messages
+  private showSuccess(message: string) {
+    this.successMessage = message;
+    this.showSuccessMessage = true;
+    setTimeout(() => {
+      this.showSuccessMessage = false;
+      this.successMessage = '';
+    }, 3000); // Hide after 3 seconds
+  }
+
+  // Debug method to check data synchronization
+  debugAppointmentData() {
+    console.log('🔧 DEBUG - Verificação de sincronização de dados');
+    console.log('📊 Array local (this.appointments):', this.appointments.length, 'itens');
+    console.log('📋 DataService (getAppointments()):', this.dataService.getAppointments().length, 'itens');
+
+    if (this.appointments.length > 0) {
+      console.log('👤 Primeiro agendamento local:', this.appointments[0]);
+    }
+
+    const allAppointments = this.dataService.getAppointments();
+    if (allAppointments.length > 0) {
+      console.log('👤 Primeiro agendamento no dataService:', allAppointments[0]);
+    }
+
+    // Verificar se IDs existem
+    const localIds = this.appointments.map(a => a.id).filter(id => id != null);
+    const dataServiceIds = allAppointments.map(a => a.id).filter(id => id != null);
+
+    console.log('🆔 IDs no array local:', localIds);
+    console.log('🆔 IDs no dataService:', dataServiceIds);
+
+    // Verificar diferenças
+    const missingInDataService = localIds.filter(id => !dataServiceIds.includes(id));
+    const missingInLocal = dataServiceIds.filter(id => !localIds.includes(id));
+
+    console.log('❌ IDs presentes no local mas ausentes no dataService:', missingInDataService);
+    console.log('❌ IDs presentes no dataService mas ausentes no local:', missingInLocal);
+  }
+
+  // 💾 Método para salvar agendamentos no localStorage
+  private saveAppointmentsToLocalStorage() {
+    try {
+      localStorage.setItem('hairdresser-appointments', JSON.stringify(this.appointments));
+      console.log('💾 Agendamentos salvos no localStorage');
+    } catch (error) {
+      console.error('❌ Erro ao salvar no localStorage:', error);
+    }
+  }
+
+  // 📂 Método para carregar agendamentos do localStorage
+  private loadAppointmentsFromLocalStorage() {
+    try {
+      const saved = localStorage.getItem('hairdresser-appointments');
+      if (saved) {
+        const parsedAppointments = JSON.parse(saved);
+        console.log('📂 Agendamentos carregados do localStorage:', parsedAppointments.length, 'itens');
+        return parsedAppointments;
+      }
+    } catch (error) {
+      console.error('❌ Erro ao carregar do localStorage:', error);
+    }
+    return null;
+  }
+
+  // 🗑️ Método para limpar dados salvos
+  clearSavedData() {
+    console.log('🗑️ Limpando dados salvos do localStorage...');
+
+    if (confirm('ATENÇÃO: Isso vai remover todas as mudanças salvas e voltar aos dados originais da API. Continuar?')) {
+      try {
+        localStorage.removeItem('hairdresser-appointments');
+        console.log('✅ Dados salvos removidos do localStorage');
+
+        // Recarregar dados da API
+        this.loadAppointments();
+        this.showSuccess('Dados salvos limpos! Voltando aos dados originais.');
+      } catch (error) {
+        console.error('❌ Erro ao limpar dados:', error);
+      }
+    }
+  }
+
+  // Force API reload method
+  forceApiReload() {
+    console.log('🔄 Forçando recarregamento da API...');
+
+    // ⚠️ AVISO: Isso vai sobrescrever as mudanças locais!
+    if (confirm('ATENÇÃO: Recarregar a API vai sobrescrever todas as mudanças locais não salvas. Continuar?')) {
+      this.loadAppointments();
+    }
+  }
+
 }
